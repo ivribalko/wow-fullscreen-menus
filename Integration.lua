@@ -124,7 +124,8 @@ end
 function Integration:ObserveNativeGamepadFocus(manager)
     if self:IsPresentationSuspended() or self:IsActionBarEditing() or not UI.nativeChrome then return end
     local active = manager:GetActiveFrame()
-    if not active or not active:IsShown() then return end
+    -- Native trade confirmations can move focus to a forbidden frame.
+    if not active or active:IsForbidden() or not active:IsShown() then return end
     local bags = NS.NativeBags
     if bags.interaction then
         local inventory = active == ContainerFrameCombinedBags
@@ -898,7 +899,7 @@ function Integration:PresentNativeInventory()
     -- Deferred bag updates must not replace the item window owning native focus.
     local active = manager and manager:GetActiveFrame()
     if not panel and InputUtil and InputUtil.IsGamepadUIEnabled()
-        and active and active:IsShown() and NS.Menus.watched[active] then
+        and active and NS.Menus.watched[active] and not active:IsForbidden() and active:IsShown() then
         self:ReleaseUIIsolationFrame(active)
         NS.NativeBags:Reveal(active)
         NS.Menus:Open(active)
