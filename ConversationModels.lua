@@ -398,7 +398,8 @@ local function bind(model, unit, guid)
     model:Hide()
     model:ClearModel()
     local ok, success
-    if unit == "player" then
+    -- A shared quest can expose the sharing player through the "npc" token.
+    if unit == "player" or guid:match("^Player%-") then
         ok, success = pcall(model.SetModelByUnit, model, unit, false, true, false, false)
     else
         ok, success = pcall(model.SetModelByUnitCreatureDisplayID, model, unit)
