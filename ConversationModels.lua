@@ -73,9 +73,16 @@ local function tryEmote(model, now, guaranteed)
     end
 end
 
+-- Dungeon restrictions can make unit identities opaque to addon code.
+local function readableGUID(unit)
+    local guid = UnitGUID(unit)
+    if issecretvalue and issecretvalue(guid) then return nil, true end
+    return guid, false
+end
+
 -- Keep greeting memory across closures, independently of speech addons.
 function Models:TrackGreeting(event, suppliedText)
-    local npc = UnitGUID("npc")
+    local npc = readableGUID("npc")
     if npc ~= self.lastNPC then self.introduction = nil end
     self.lastNPC = npc
     self.suppressGreeting = false
@@ -349,7 +356,7 @@ end
 function Models:CanPreviewReward()
     local player = self.player
     return self.active and self.root and self.root:IsVisible()
-        and player and player.guid == UnitGUID("player") and player:IsVisible()
+        and player and player.guid and player.guid == readableGUID("player") and player:IsVisible()
         and player:IsLoaded() and (not player.IsGeoReady or player:IsGeoReady())
 end
 
@@ -426,6 +433,12 @@ function Models:Update()
         if self.root then self.root:Hide() end
         return
     end
+    local playerGUID, playerRestricted = readableGUID("player")
+    local guid, npcRestricted = readableGUID("npc")
+    if playerRestricted or npcRestricted then
+        if self.root then self.root:Hide() end
+        return
+    end
     local parent = background
     if not self.root then
         self.root = CreateFrame("ModelScene", nil, parent)
@@ -451,8 +464,7 @@ function Models:Update()
     self.root:SetFrameStrata(strata)
     self.root:SetFrameLevel(level)
     self.root:Show()
-    bind(self.player, "player", UnitGUID("player"))
-    local guid = UnitGUID("npc")
+    bind(self.player, "player", playerGUID)
     if guid and self.npcGUID and guid ~= self.npcGUID then
         self.npc:ClearModel()
         self.npc.bounds = nil
