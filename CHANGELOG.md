@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Preserved item tooltips during repeated inventory presentation and skipped unchanged bag placements during refreshes.
+
 - Kept opened letters visible when fullscreen mailbox presentation refreshes.
 
 - Preserved native gamepad focus when player trade opens.

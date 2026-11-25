@@ -167,9 +167,8 @@ function Bags:Layout()
     if self.layoutApplied then
         self.updating = true
         for frame, placement in pairs(self.placements or {}) do
-            frame:SetScale(placement.scale)
-            frame:ClearAllPoints()
-            frame:SetPoint("CENTER", NS.UI.nativeChrome, "TOPLEFT", placement.x, placement.y)
+            NS.UI:ApplyPanelPlacement(frame, placement.scale, "CENTER", NS.UI.nativeChrome,
+                "TOPLEFT", placement.x, placement.y)
         end
         self.updating = nil
         return
@@ -223,16 +222,13 @@ function Bags:Layout()
         local count = math.min(bestColumns, #frames - row * bestColumns)
         local cellWidth = (width - gap * (count - 1)) / count
         local parentScale = frame:GetEffectiveScale() / frame:GetScale()
-        self.placements[frame] = {
+        local placement = {
             scale = bestScale * chrome:GetEffectiveScale() / parentScale,
             x = (ui.edgeMargin + column * (cellWidth + gap) + cellWidth / 2) / bestScale,
             y = -(top + row * (cellHeight + gap) + cellHeight / 2) / bestScale,
         }
-        frame:SetScale(self.placements[frame].scale)
-        frame:ClearAllPoints()
-        frame:SetPoint("CENTER", chrome, "TOPLEFT",
-            (ui.edgeMargin + column * (cellWidth + gap) + cellWidth / 2) / bestScale,
-            -(top + row * (cellHeight + gap) + cellHeight / 2) / bestScale)
+        self.placements[frame] = placement
+        ui:ApplyPanelPlacement(frame, placement.scale, "CENTER", chrome, "TOPLEFT", placement.x, placement.y)
     end
     self.layoutApplied = true
     self.updating = nil

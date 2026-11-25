@@ -445,7 +445,7 @@ function UI:GetNativePanelBounds(panel)
 end
 
 -- Avoid invalidating native button/text geometry on unchanged periodic refreshes.
-local function applyPanelPlacement(panel, scale, point, area, x, y)
+function UI:ApplyPanelPlacement(panel, scale, point, area, targetPoint, x, y)
     local function equal(a, b)
         -- Frame getters round to native float precision. A tighter tolerance
         -- repeatedly clears unchanged anchors and invalidates item rectangles.
@@ -454,11 +454,11 @@ local function applyPanelPlacement(panel, scale, point, area, x, y)
     if not equal(panel:GetScale(), scale) then panel:SetScale(scale) end
     if panel:GetNumPoints() == 1 then
         local anchor, relative, relativePoint, offsetX, offsetY = panel:GetPoint(1)
-        if anchor == point and relative == area and relativePoint == "CENTER"
+        if anchor == point and relative == area and relativePoint == targetPoint
             and equal(offsetX, x) and equal(offsetY, y) then return end
     end
     panel:ClearAllPoints()
-    panel:SetPoint(point, area, "CENTER", x, y)
+    panel:SetPoint(point, area, targetPoint, x, y)
 end
 
 -- Only unprotected panels and saved geometry may be fitted during combat.
@@ -500,8 +500,8 @@ function UI:LayoutNativePanel()
         -- Native quest progress/reward transitions can reposition an open panel.
         -- Restore its fitted geometry without measuring changing content again.
         self.layingOutNativePanel = true
-        applyPanelPlacement(panel, state.placement.scale, state.placement.point,
-            self.nativePanelArea, state.placement.x, state.placement.y)
+        self:ApplyPanelPlacement(panel, state.placement.scale, state.placement.point,
+            self.nativePanelArea, "CENTER", state.placement.x, state.placement.y)
         self.layingOutNativePanel = nil
         return
     end
@@ -525,8 +525,8 @@ function UI:LayoutNativePanel()
         -- Both native frames share the opening conversation's scale and top-left
         -- corner, even when their footer, content size, or parent scale differs.
         self.layingOutNativePanel = true
-        applyPanelPlacement(panel, placement.scale * area:GetEffectiveScale() / parentScale,
-            "TOPLEFT", area, placement.x, placement.y)
+        self:ApplyPanelPlacement(panel, placement.scale * area:GetEffectiveScale() / parentScale,
+            "TOPLEFT", area, "CENTER", placement.x, placement.y)
         state.placement = { scale = panel:GetScale(), point = "TOPLEFT", x = placement.x, y = placement.y }
         state.applied = true
         self.layingOutNativePanel = nil
@@ -539,7 +539,7 @@ function UI:LayoutNativePanel()
     local naturalHeight = (top - bottom) * parentScale * state.scale
     local fit = math.min(Layout.maxScale, availableWidth / naturalWidth, availableHeight / naturalHeight)
     self.layingOutNativePanel = true
-    applyPanelPlacement(panel, state.scale * fit, "CENTER", area,
+    self:ApplyPanelPlacement(panel, state.scale * fit, "CENTER", area, "CENTER",
         (panel:GetWidth() - left - right) / 2,
         (panel:GetHeight() - bottom - top) / 2)
     state.placement = {
@@ -684,7 +684,9 @@ function UI:ShowNativeChrome(nativeTab, mode)
         self.genericMenu = nil
     end
     self:InitializeNativeChrome()
-    self:ClearItemTooltip()
+    local sameInventory = nativeTab == "inventory" and self.nativeChrome:IsShown()
+        and self.nativeChromeMode == "inventory" and NS.NativeBags.interaction == NS.Integration:GetInteractionPanel()
+    if not sameInventory then self:ClearItemTooltip() end
     self.nativeChromeTab = nativeTab
     self.nativeChromeMode = mode or (nativeTab == "map" and "map"
         or isStorage(nativeTab) and nativeTab or "character")
