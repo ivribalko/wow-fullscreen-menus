@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Kept opened letters visible when fullscreen mailbox presentation refreshes.
+
 - Preserved native gamepad focus when player trade opens.
 
 - Allowed native coordinate rounding when comparing saved menu placement, avoiding repeated anchor resets that invalidate inventory cells during gamepad navigation.

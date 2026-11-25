@@ -74,6 +74,11 @@ function Bags:UpdatePane()
     end
     if not panel then return end
     if self.inventorySelected then self:Conceal(panel) else self:Reveal(panel) end
+    -- The native letter can be a separate window alongside the inbox.
+    if panel == MailFrame and OpenMailFrame then
+        if self.inventorySelected and OpenMailFrame:IsShown() then self:Conceal(OpenMailFrame)
+        else self:Reveal(OpenMailFrame) end
+    end
     for _, frame in ipairs(NS.Integration:GetNativeBagFrames()) do
         if frame ~= ContainerFrameContainer then
             if self.inventorySelected then self:Reveal(frame) else self:Conceal(frame) end

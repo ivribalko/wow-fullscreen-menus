@@ -129,7 +129,8 @@ function Integration:ObserveNativeGamepadFocus(manager)
     local bags = NS.NativeBags
     if bags.interaction then
         local inventory = active == ContainerFrameCombinedBags
-        if (inventory or active == bags.interaction) and bags.inventorySelected ~= inventory then
+        local readingMail = bags.interaction == MailFrame and active == OpenMailFrame
+        if (inventory or active == bags.interaction or readingMail) and bags.inventorySelected ~= inventory then
             bags:SelectPane(inventory, true)
         end
     else
@@ -461,6 +462,7 @@ function Integration:BeginUIIsolation(...)
     if Data.bankOpen and BankFrame then preserved[BankFrame] = true end
     local interactionPanel = self:GetInteractionPanel()
     if interactionPanel then preserved[interactionPanel] = true end
+    if OpenMailFrame then preserved[OpenMailFrame] = true end
     -- Item menus, split dialogs, and native confirmations must remain actionable.
     for _, name in ipairs({ "GameTooltip", "StackSplitFrame",
         "StaticPopup1", "StaticPopup2", "StaticPopup3", "StaticPopup4", "UIErrorsFrame",
