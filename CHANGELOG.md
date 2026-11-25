@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Preserved native gamepad focus when player trade opens.
+
 - Allowed native coordinate rounding when comparing saved menu placement, avoiding repeated anchor resets that invalidate inventory cells during gamepad navigation.
 
 - Restored combined-inventory fullscreen placement immediately after native bag positioning, avoiding the periodic-refresh delay during gamepad navigation.
