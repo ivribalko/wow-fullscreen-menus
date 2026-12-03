@@ -470,6 +470,7 @@ function Integration:BeginUIIsolation(...)
         if _G[name] then preserved[_G[name]] = true end
     end
     if UI.nativeChrome then preserved[UI.nativeChrome] = true end
+    if UI.nativeLayoutAnchor then preserved[UI.nativeLayoutAnchor] = true end
     if UI.nativeBackground then preserved[UI.nativeBackground] = true end
     for index = 1, select("#", ...) do
         local preservedFrame = select(index, ...)

@@ -167,7 +167,7 @@ function Bags:Layout()
     if self.layoutApplied then
         self.updating = true
         for frame, placement in pairs(self.placements or {}) do
-            NS.UI:ApplyPanelPlacement(frame, placement.scale, "CENTER", NS.UI.nativeChrome,
+            NS.UI:ApplyPanelPlacement(frame, placement.scale, "CENTER", NS.UI.nativeLayoutAnchor,
                 "TOPLEFT", placement.x, placement.y)
         end
         self.updating = nil
@@ -188,10 +188,10 @@ function Bags:Layout()
         return (a:GetName() or "") > (b:GetName() or "")
     end)
     local ui, gap = NS.UI, NS.Layout.rowGap
-    local chrome = ui.nativeChrome
+    local anchor = ui.nativeLayoutAnchor
     local top = ui.edgeMargin + NS.Layout.topPadding
-    local width = chrome:GetWidth() - ui.edgeMargin * 2
-    local height = chrome:GetHeight() - top - ui.edgeMargin
+    local width = anchor:GetWidth() - ui.edgeMargin * 2
+    local height = anchor:GetHeight() - top - ui.edgeMargin
     if width <= 0 or height <= 0 then return end
     local maxWidth, maxHeight = 0, 0
     for _, frame in ipairs(frames) do
@@ -223,12 +223,12 @@ function Bags:Layout()
         local cellWidth = (width - gap * (count - 1)) / count
         local parentScale = frame:GetEffectiveScale() / frame:GetScale()
         local placement = {
-            scale = bestScale * chrome:GetEffectiveScale() / parentScale,
+            scale = bestScale * anchor:GetEffectiveScale() / parentScale,
             x = (ui.edgeMargin + column * (cellWidth + gap) + cellWidth / 2) / bestScale,
             y = -(top + row * (cellHeight + gap) + cellHeight / 2) / bestScale,
         }
         self.placements[frame] = placement
-        ui:ApplyPanelPlacement(frame, placement.scale, "CENTER", chrome, "TOPLEFT", placement.x, placement.y)
+        ui:ApplyPanelPlacement(frame, placement.scale, "CENTER", anchor, "TOPLEFT", placement.x, placement.y)
     end
     self.layoutApplied = true
     self.updating = nil

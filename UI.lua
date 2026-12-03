@@ -295,7 +295,10 @@ function UI:InitializeNativeChrome()
     chrome:SetFrameStrata("TOOLTIP")
     chrome:Hide()
 
-    local panelArea = CreateFrame("Frame", nil, chrome)
+    -- Native panels can protect their anchors in combat. Keep the frame we
+    -- show and hide independent of the geometry they inherit.
+    self.nativeLayoutAnchor = CreateFrame("Frame", nil, UIParent)
+    local panelArea = CreateFrame("Frame", nil, self.nativeLayoutAnchor)
     self.nativePanelArea = panelArea
     panelArea:SetPoint("LEFT", self.edgeMargin, 0)
     panelArea:SetPoint("RIGHT", -self.edgeMargin, 0)
@@ -350,10 +353,10 @@ function UI:UpdateNativePanelArea()
     local area = self.nativePanelArea
     if not area or self.nativePanelAreaAnchored then return end
     area:ClearAllPoints()
-    area:SetPoint("LEFT", self.nativeChrome, "LEFT", self.edgeMargin, 0)
-    area:SetPoint("RIGHT", self.nativeChrome, "RIGHT", -self.edgeMargin, 0)
-    area:SetPoint("BOTTOM", self.nativeChrome, "BOTTOM", 0, self.edgeMargin)
-    area:SetPoint("TOP", self.nativeChrome, "TOP", 0, -(self.edgeMargin + Layout.topPadding))
+    area:SetPoint("LEFT", self.nativeLayoutAnchor, "LEFT", self.edgeMargin, 0)
+    area:SetPoint("RIGHT", self.nativeLayoutAnchor, "RIGHT", -self.edgeMargin, 0)
+    area:SetPoint("BOTTOM", self.nativeLayoutAnchor, "BOTTOM", 0, self.edgeMargin)
+    area:SetPoint("TOP", self.nativeLayoutAnchor, "TOP", 0, -(self.edgeMargin + Layout.topPadding))
     self.nativePanelAreaAnchored = true
 end
 
@@ -670,8 +673,7 @@ end
 function UI:ResizeNativeChrome()
     if not self.nativeChrome then return end
     -- Resizing an anchor can move a protected menu indirectly.
-    if InCombatLockdown() and not self:CanPresentInCombat(self:GetNativePanel(), isStorage(self.nativeChromeMode)) then return end
-    resizeSafeArea(self.nativeChrome)
+    if not InCombatLockdown() then resizeSafeArea(self.nativeLayoutAnchor) end
     self:LayoutNativePanel()
 end
 
