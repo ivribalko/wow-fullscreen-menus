@@ -484,7 +484,12 @@ function Integration:BeginUIIsolation(...)
     if UI.nativeBackground then preserved[UI.nativeBackground] = true end
     for index = 1, select("#", ...) do
         local preservedFrame = select(index, ...)
-        if preservedFrame then preserved[preservedFrame] = true end
+        if preservedFrame then
+            preserved[preservedFrame] = true
+            if preservedFrame == AuctionHouseFrame and ObjectiveTrackerFrame then
+                preserved[ObjectiveTrackerFrame] = true
+            end
+        end
     end
     local candidates = { UIParent:GetChildren() }
     -- Capture the minimap separately: its client-rendered markers require Hide,

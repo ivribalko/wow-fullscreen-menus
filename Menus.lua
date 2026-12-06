@@ -147,6 +147,7 @@ function Menus:Open(panel)
         ui:HideNativeChrome()
     end
     integration:ReleaseUIIsolationFrame(panel)
+    if panel == AuctionHouseFrame then integration:ReleaseUIIsolationFrame(ObjectiveTrackerFrame) end
     integration:BeginUIIsolation(panel)
     ui.genericMenu = panel
     integration.native = true

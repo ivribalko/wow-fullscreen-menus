@@ -573,7 +573,8 @@ end
 function UI:LayoutNativeBackground(nativeTab)
     -- Native bags and interaction panels can use different strata and frame levels.
     -- Keep their shared backdrop below both sides of the open interaction.
-    if isStorage(nativeTab) and NS.Integration:GetInteractionPanel() then
+    if (isStorage(nativeTab) and NS.Integration:GetInteractionPanel())
+        or (AuctionHouseFrame and self.genericMenu == AuctionHouseFrame) then
         self.nativeBackground:SetFrameStrata("BACKGROUND")
         self.nativeBackground:SetFrameLevel(0)
         return
@@ -708,6 +709,9 @@ function UI:ShowNativeChrome(nativeTab, mode)
 end
 
 function UI:HideNativeChrome()
+    if AuctionHouseFrame and self.genericMenu == AuctionHouseFrame then
+        NS.Integration:EndUIIsolation()
+    end
     self.questConversationLayout = nil
     self:RestoreMenuFades()
     NS.NativeBags:Close()
