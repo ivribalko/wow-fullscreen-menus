@@ -104,7 +104,7 @@ function Integration:SyncNativeMenuVisibility()
         if panel ~= ContainerFrameContainer then candidates[panel] = true end
     end
     for panel in pairs(candidates) do
-        if panel:IsShown() and bags:CanChangeVisibility(panel) then
+        if not panel:IsForbidden() and panel:IsShown() and bags:CanChangeVisibility(panel) then
             local visible = panel == selected
                 or (UI.nativeChromeMode == "inventory" and bags:IsActive()
                     and bags.saved[panel] ~= nil)
@@ -298,21 +298,31 @@ function Integration:ServiceClosed(mode)
 
     self.interactions[service.event] = nil
     self.interactions[service.interaction] = nil
-    local suppressed = self.suppress
-    self.suppress = true
-    -- Forever's merchant OnHide closes its bags in native execution context.
-    -- MailFrame_Hide also owns bag closure after dismissing the mailbox.
-    -- Repeating it from the close event can run gamepad focus teardown in addon context.
-    if CloseAllBags and mode ~= "merchant" and mode ~= "mail" then
+    -- Gamepad TradeFrame_OnHide closes inventory during native focus teardown.
+    if mode == "trade" and CloseAllBags and not (InputUtil and InputUtil.IsGamepadUIEnabled()) then
+        local suppressed = self.suppress
+        self.suppress = true
         self:CallNative(CloseAllBags)
+        self.suppress = suppressed
     end
-    self.suppress = suppressed
     if UI.nativeChromeMode == "inventory" then
         self.native = false
         UI:HideNativeChrome()
     end
     self:ScheduleUIIsolationRestore()
     self.serviceCleanup = nil
+end
+
+-- Both close events can precede Blizzard's trade panel and focus teardown.
+function Integration:QueueTradeClosed()
+    if self.tradeClosePending then return end
+    self.tradeClosePending = true
+    C_Timer.After(0, function()
+        self.tradeClosePending = nil
+        if self.interactions.TRADE_SHOW and not (TradeFrame and TradeFrame:IsShown()) then
+            self:ServiceClosed("trade")
+        end
+    end)
 end
 
 -- Native OnHide owns transaction cancellation and confirmation cleanup.
@@ -1216,7 +1226,7 @@ frame:SetScript("OnEvent", function(_, event, argument, secondArgument)
             return
         end
         if argument == Enum.PlayerInteractionType.TradePartner then
-            Integration:ServiceClosed("trade")
+            Integration:QueueTradeClosed()
             return
         end
         if argument == Enum.PlayerInteractionType.MailInfo then
@@ -1242,7 +1252,7 @@ frame:SetScript("OnEvent", function(_, event, argument, secondArgument)
                 return
             end
             if event == "TRADE_CLOSED" then
-                Integration:ServiceClosed("trade")
+                Integration:QueueTradeClosed()
                 return
             end
             if event == "MAIL_CLOSED" then

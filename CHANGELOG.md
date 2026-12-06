@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Deferred player-trade cleanup until native gamepad focus teardown finishes and skipped duplicate gamepad bag closure.
+
 - Preserved item tooltips during repeated inventory presentation and skipped unchanged bag placements during refreshes.
 
 - Kept opened letters visible when fullscreen mailbox presentation refreshes.
