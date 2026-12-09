@@ -473,6 +473,14 @@ function UI:CanPresentInCombat(panel, inventory)
     return not state or not state.panel:IsProtected()
 end
 
+local function refreshInspectCamera(model)
+    local state = UI.nativePanelLayout
+    if state and state.panel == InspectFrame and state.applied and model:IsVisible() then
+        model:RefreshCamera()
+        model:SetPortraitZoom(model.zoomLevel or model.minZoom)
+    end
+end
+
 function UI:LayoutNativePanel()
     if NS.Integration:IsPresentationSuspended() or self.layingOutNativePanel or self.restoringNativePanelLayout then return end
     if InCombatLockdown() and not self:CanPresentInCombat(self:GetNativePanel()) then return end
@@ -557,10 +565,13 @@ function UI:LayoutNativePanel()
         }
     end
     state.applied = true
-    if panel == InspectFrame and InspectModelFrame and InspectModelFrame:IsVisible() then
-        -- Start at the native full-body zoom and keep subsequent wheel/stick input in sync.
+    if panel == InspectFrame and InspectModelFrame then
+        if self.inspectCameraModel ~= InspectModelFrame then
+            self.inspectCameraModel = InspectModelFrame
+            InspectModelFrame:HookScript("OnModelLoaded", refreshInspectCamera)
+        end
         InspectModelFrame.zoomLevel = InspectModelFrame.minZoom
-        InspectModelFrame:SetPortraitZoom(InspectModelFrame.zoomLevel)
+        refreshInspectCamera(InspectModelFrame)
     end
     self.layingOutNativePanel = nil
 end
