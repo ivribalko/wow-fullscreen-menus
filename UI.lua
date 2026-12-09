@@ -557,6 +557,11 @@ function UI:LayoutNativePanel()
         }
     end
     state.applied = true
+    if panel == InspectFrame and InspectModelFrame and InspectModelFrame:IsVisible() then
+        -- Start at the native full-body zoom and keep subsequent wheel/stick input in sync.
+        InspectModelFrame.zoomLevel = InspectModelFrame.minZoom
+        InspectModelFrame:SetPortraitZoom(InspectModelFrame.zoomLevel)
+    end
     self.layingOutNativePanel = nil
 end
 
