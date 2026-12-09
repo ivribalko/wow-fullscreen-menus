@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Moved reward tooltips to the right of the quest window during turn-in so the quest text stays readable.
+
 - Deferred player-trade cleanup until native gamepad focus teardown finishes and skipped duplicate gamepad bag closure.
 
 - Preserved item tooltips during repeated inventory presentation and skipped unchanged bag placements during refreshes.

@@ -112,7 +112,27 @@ local function RefreshHint(legend, visible, enabled)
     hint:SetShown(visible)
 end
 
+-- Keep the native reward tooltip beside the turn-in page as focus moves.
+local function PositionRewardTooltip()
+    if not QuestFrameRewardPanel or not QuestFrameRewardPanel:IsVisible()
+        or not QuestInfoFrame or QuestInfoFrame.questLog or not GameTooltip:IsShown() then return end
+    local rewards = QuestInfoFrame.rewardsFrame
+    local tooltipOwner = GameTooltip:GetOwner()
+    if not rewards or not tooltipOwner or tooltipOwner:IsForbidden() then return end
+    while tooltipOwner ~= rewards do
+        tooltipOwner = tooltipOwner:GetParent()
+        if not tooltipOwner or tooltipOwner:IsForbidden() then return end
+    end
+    local point, relative, relativePoint, x, y = GameTooltip:GetPoint(1)
+    if point == "TOPLEFT" and relative == QuestFrame and relativePoint == "TOPRIGHT"
+        and x == Layout.edgeMargin and y == 0 then return end
+    GameTooltip:SetAnchorType("ANCHOR_NONE")
+    GameTooltip:ClearAllPoints()
+    GameTooltip:SetPoint("TOPLEFT", QuestFrame, "TOPRIGHT", Layout.edgeMargin, 0)
+end
+
 local function Refresh()
+    PositionRewardTooltip()
     if not owner and not InCombatLockdown() then
         owner = CreateFrame("Frame", nil, UIParent, "SecureHandlerStateTemplate")
         owner:SetAttribute("_onstate-combat", [[
