@@ -551,8 +551,12 @@ function Integration:EndUIIsolation()
                     if alpha then pcall(hiddenFrame.SetAlpha, hiddenFrame, alpha) end
                     self.hiddenUIAlphas[hiddenFrame] = nil
                 end
-                if alpha and hiddenFrame:IsShown() then UI:FadeFrame(hiddenFrame, alpha, restored)
-                else restored() end
+                -- Combat can interrupt a fade after this frame leaves the restore list.
+                if alpha and hiddenFrame:IsShown() and not hiddenFrame:IsProtected() then
+                    UI:FadeFrame(hiddenFrame, alpha, restored)
+                else
+                    restored()
+                end
             end
         end
     end
