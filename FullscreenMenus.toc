@@ -14,5 +14,6 @@ NativeBags.lua
 Menus.lua
 Integration.lua
 ConversationEmotes.lua
+ConversationActor.xml
 ConversationModels.lua
 QuestRewardPreview.lua

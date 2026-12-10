@@ -1,0 +1,10 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+    <!-- Scene actors receive animation completion scripts through XML. -->
+    <Actor name="FullscreenMenusConversationActorTemplate" virtual="true">
+        <Scripts>
+            <OnAnimFinished>
+                if self.activeGesture then self:ReturnToStand() end
+            </OnAnimFinished>
+        </Scripts>
+    </Actor>
+</Ui>

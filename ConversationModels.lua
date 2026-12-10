@@ -22,7 +22,8 @@ local emotes = {
     MERCHANT_SHOW = { question, nod },
     conversation = { talk, nod },
 }
-local emoteChance, emoteCooldown, emoteTimeout = 0.35, 3, 3
+local emoteChance, emoteCooldown = 0.35, 3
+local npcSafetyTimeout, playerEmoteTimeout = 6, 3
 local rotationDeadzone, rotationSpeed = 0.15, math.pi
 
 -- Read the mapped camera stick without taking ownership of native input bindings.
@@ -51,7 +52,11 @@ function Models:RotateModels(delta)
 end
 
 local function stand(model)
-    model.emoteUntil = nil
+    model.activeGesture = nil
+    if model.playback then
+        model.playback:SetScript("OnAnimFinished", nil)
+        model.playback:Hide()
+    end
     model:SetAnimation(0)
 end
 
@@ -63,14 +68,46 @@ local function tryEmote(model, now, guaranteed)
     model.pendingEmoteChoices = nil
     model.nextEmote = now + emoteCooldown
     if not guaranteed and math.random() >= emoteChance then return end
-    model.emoteUntil = now + emoteTimeout
-    local ok, success = pcall(model.SetAnimation, model, choices[math.random(#choices)])
+    local animation = choices[math.random(#choices)]
+    local ok, success = pcall(model.SetAnimation, model, animation, 0)
     if not ok or success == false then
-        -- Actors do not expose HasAnimation on Forever. Rejected gestures
-        -- fall back to talking; the native model may also substitute a sequence.
-        ok, success = pcall(model.SetAnimation, model, talk)
-        if not ok or success == false then stand(model) end
+        animation = talk
+        ok, success = pcall(model.SetAnimation, model, animation, 0)
+        if not ok or success == false then
+            stand(model)
+            return
+        end
     end
+
+    local gesture = {}
+    model.activeGesture = gesture
+    -- PlayerModel provides a separate completion event for scene actors
+    -- that hold the final pose. Match the unit and animation variation.
+    local playback = model.playback
+    if playback then
+        local function startPlayback()
+            if model.activeGesture ~= gesture then return end
+            playback:SetScript("OnModelLoaded", nil)
+            playback:SetScript("OnAnimFinished", nil)
+            playback:SetAnimation(animation, 0)
+            playback:SetScript("OnAnimFinished", function()
+                if model.activeGesture == gesture then stand(model) end
+            end)
+        end
+        playback:Show()
+        if playback.ready then
+            startPlayback()
+        else
+            playback:SetScript("OnModelLoaded", function()
+                playback.ready = true
+                startPlayback()
+            end)
+        end
+    end
+    -- Looping animations may never report completion.
+    C_Timer.After(playback and npcSafetyTimeout or playerEmoteTimeout, function()
+        if model.activeGesture == gesture then stand(model) end
+    end)
 end
 
 -- Dungeon restrictions can make unit identities opaque to addon code.
@@ -109,7 +146,7 @@ function Models:UpdateEmotes(now)
     if self.suppressGreeting then
         for _, model in ipairs({ self.npc, self.player }) do
             model.pendingEmoteChoices = nil
-            if model.emoteUntil then stand(model) end
+            if model.activeGesture then stand(model) end
         end
     else
         tryEmote(self.npc, now, true)
@@ -129,7 +166,7 @@ function Models:UpdateNPCText(panel)
         or (name == "QuestFrame" and GreetingText and GreetingText:IsVisible() and "QUEST_GREETING")
     self:TrackGreeting(greeting or "DIALOGUE", text)
     self.npc.pendingEmoteChoices = nil
-    if self.npc.emoteUntil then stand(self.npc) end
+    if self.npc.activeGesture then stand(self.npc) end
     if text ~= "" then self.npc.pendingEmoteChoices = NS.ConversationEmotes:Choose(text) end
 end
 
@@ -346,7 +383,8 @@ end
 
 -- Actors share one scene, one native projection, and the scene's z=0 floor.
 local function createModel(scene, facing, side)
-    local model = scene:CreateActor()
+    local model = scene:CreateActor("FullscreenMenusConversationActorTemplate")
+    model.ReturnToStand = stand
     model.facing, model.defaultFacing, model.side = facing, facing, side
     model:Hide()
     return model
@@ -375,6 +413,10 @@ function Models:Hide()
     driver:SetScript("OnUpdate", nil)
     if self.root then
         self.root:Hide()
+        self.npc.playback:SetScript("OnAnimFinished", nil)
+        self.npc.playback:SetScript("OnModelLoaded", nil)
+        self.npc.playback:Hide()
+        self.npc.playback:ClearModel()
         for _, model in ipairs({ self.player, self.npc }) do
             model:Hide()
             model:ClearModel()
@@ -385,7 +427,7 @@ function Models:Hide()
             model.loaderState = nil
             --@end-alpha@
             model.facing = model.defaultFacing
-            model.emoteUntil, model.nextEmote, model.pendingEmoteChoices = nil, nil, nil
+            model.activeGesture, model.nextEmote, model.pendingEmoteChoices = nil, nil, nil
         end
     end
 end
@@ -409,6 +451,15 @@ local function bind(model, unit, guid)
     --@end-alpha@
     if ok and success ~= false then
         model.guid = guid
+        if model.playback then
+            local playback = model.playback
+            playback:SetScript("OnAnimFinished", nil)
+            playback:ClearModel()
+            playback.ready = false
+            playback:SetScript("OnModelLoaded", function() playback.ready = true end)
+            playback:Show()
+            playback:SetUnit(unit)
+        end
         measure(model)
     end
 end
@@ -456,6 +507,13 @@ function Models:Update()
         self.root:SetLightVisible(true)
         self.player = createModel(self.root, -0.35, 1)
         self.npc = createModel(self.root, 0.35, -1)
+        local playback = CreateFrame("PlayerModel", nil, self.root)
+        playback:SetSize(1, 1)
+        playback:SetPoint("CENTER")
+        playback:SetAlpha(0)
+        playback:EnableMouse(false)
+        playback:Hide()
+        self.npc.playback = playback
     elseif self.root:GetParent() ~= parent then
         self.root:SetParent(parent)
     end
@@ -470,17 +528,13 @@ function Models:Update()
         self.npc:ClearModel()
         self.npc.bounds = nil
         self.npc.guid = nil
-        self.npc.emoteUntil, self.npc.nextEmote, self.npc.pendingEmoteChoices = nil, nil, nil
+        self.npc.activeGesture, self.npc.nextEmote, self.npc.pendingEmoteChoices = nil, nil, nil
         self.npc.facing = self.npc.defaultFacing
         self.player.facing = self.player.defaultFacing
     end
     self.npcGUID = guid or self.npcGUID
     if guid then bind(self.npc, "npc", guid) end
     local now = GetTime()
-    for _, model in ipairs({ self.npc, self.player }) do
-        -- Actor emotes can loop; always return to standing after the timeout.
-        if model.emoteUntil and now >= model.emoteUntil then stand(model) end
-    end
     self:FitPair()
     --@alpha@
     self:TraceLoading()
