@@ -703,12 +703,14 @@ function UI:ShowNativeChrome(nativeTab, mode)
         self.genericMenu = nil
     end
     self:InitializeNativeChrome()
-    local sameInventory = nativeTab == "inventory" and self.nativeChrome:IsShown()
-        and self.nativeChromeMode == "inventory" and NS.NativeBags.interaction == NS.Integration:GetInteractionPanel()
-    if not sameInventory then self:ClearItemTooltip() end
-    self.nativeChromeTab = nativeTab
-    self.nativeChromeMode = mode or (nativeTab == "map" and "map"
+    local nextMode = mode or (nativeTab == "map" and "map"
         or isStorage(nativeTab) and nativeTab or "character")
+    local samePage = self.nativeChrome:IsShown() and self.nativeChromeMode == nextMode
+        and ((nextMode == "character" and self.nativeChromeTab == nativeTab)
+            or (nextMode == "inventory" and NS.NativeBags.interaction == NS.Integration:GetInteractionPanel()))
+    if not samePage then self:ClearItemTooltip() end
+    self.nativeChromeTab = nativeTab
+    self.nativeChromeMode = nextMode
     self:LayoutModeTabs()
     if self.nativeChromeMode == "character" then self:RequestCharacterTabs() end
     if self.nativeChromeMode == "talents" then self:RequestTalentTabs() end
