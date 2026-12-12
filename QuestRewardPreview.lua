@@ -84,14 +84,13 @@ local function FindVisibleLegend(panel)
 end
 
 local merchantLegend
-local function RefreshHint(legend, visible, enabled)
+local function RefreshHint(legend, link, enabled)
     local container = legend.promptContainerFrame
     if not container then return end
     if not hint then
         hint = CreateFrame("Frame", nil, container, "InputPromptOneIconWithTextTemplate")
         hint.ignoreInLayout = true
         hint:SetPromptInputIconKey(1, GAMEPAD_FACE_TOP)
-        hint:SetPromptText("Try On")
     end
     if hint:GetParent() ~= container then hint:SetParent(container) end
     hintLegend = legend
@@ -110,7 +109,12 @@ local function RefreshHint(legend, visible, enabled)
     end
     local width = legend.wrapAroundRowWidth and container:GetWidth() or right
     local height = bottom
-    if visible then
+    if link then
+        local label = NS.ConversationModels:GetPreviewSlot(link) and "Reset" or "Try On"
+        if hint.previewLabel ~= label then
+            hint:SetPromptText(label)
+            hint.previewLabel = label
+        end
         local x, y = Layout.promptPadding, -Layout.promptPadding
         if last then
             local _, _, _, lastX, lastY = last:GetPoint(1)
@@ -140,7 +144,7 @@ local function RefreshHint(legend, visible, enabled)
     if legend.modifierFrame and legend.modifierFrame:GetHeight() ~= height then
         legend.modifierFrame:SetHeight(height)
     end
-    hint:SetShown(visible)
+    hint:SetShown(link and true or false)
 end
 
 -- Keep the native reward tooltip beside the turn-in page as focus moves.
@@ -193,7 +197,7 @@ local function Refresh()
         RefreshHint(hintLegend, false, false)
         hintLegend = nil
     end
-    if legend and (link or hintLegend) then RefreshHint(legend, link ~= nil, enabled) end
+    if legend and (link or hintLegend) then RefreshHint(legend, link, enabled) end
     if not owner or InCombatLockdown() then return end
     if enabled then
         if GetBindingAction(KEY, true) ~= CLICK then

@@ -398,12 +398,37 @@ function Models:CanPreviewReward()
         and player:IsLoaded() and (not player.IsGeoReady or player:IsGeoReady())
 end
 
+local previewLinks = {}
+local previewsToRestore
+
+function Models:GetPreviewSlot(link)
+    for slot, triedLink in pairs(previewLinks) do
+        if triedLink == link then return slot end
+    end
+end
+
 function Models:PreviewReward(link)
     if not self:CanPreviewReward() or not C_Item.IsDressableItemByID(link) then return false end
-    return self.player:TryOn(link) == Enum.ItemTryOnReason.Success
+    local slot = self:GetPreviewSlot(link)
+    if slot then
+        previewLinks[slot] = nil
+        if slot ~= "outfit" then previewsToRestore = previewLinks end
+        previewLinks = {}
+        -- Rebuild from the equipped player, including originally empty slots.
+        self.player.guid = nil
+        self:Update()
+        return true
+    end
+    if self.player:TryOn(link) ~= Enum.ItemTryOnReason.Success then return false end
+    local inventoryType = C_Item.GetItemInventoryTypeByID(link)
+    slot = inventoryType and C_Transmog.GetSlotForInventoryType(inventoryType)
+    previewLinks[slot or "outfit"] = link
+    return true
 end
 
 function Models:Hide()
+    previewsToRestore = nil
+    wipe(previewLinks)
     self.generation = self.generation + 1
     self.active, self.npcGUID, self.missingSince = nil, nil, nil
     self.suppressGreeting = nil
@@ -435,6 +460,7 @@ end
 local function bind(model, unit, guid)
     if not guid or not UnitExists(unit) then return end
     if model.guid == guid then return end
+    if unit == "player" then wipe(previewLinks) end
     model.bounds = nil
     model.unit = unit
     model:Hide()
@@ -536,6 +562,14 @@ function Models:Update()
     if guid then bind(self.npc, "npc", guid) end
     local now = GetTime()
     self:FitPair()
+    if previewsToRestore and self:CanPreviewReward() then
+        for slot, link in pairs(previewsToRestore) do
+            if self.player:TryOn(link) == Enum.ItemTryOnReason.Success then
+                previewLinks[slot] = link
+            end
+        end
+        previewsToRestore = nil
+    end
     --@alpha@
     self:TraceLoading()
     --@end-alpha@
@@ -583,6 +617,7 @@ driver:SetScript("OnEvent", function(_, event, unit)
         Models:Hide()
     elseif Models.active then
         if event == "PLAYER_EQUIPMENT_CHANGED" or unit == "player" then
+            previewsToRestore = nil
             if Models.player then Models.player.guid = nil end
         elseif unit == "npc" and Models.npc then
             Models.npc.guid = nil
