@@ -1,13 +1,14 @@
 local _, NS = ...
 local Layout = NS.Layout
 
--- Previews the focused quest reward and adds a visual Triangle hint to its footer.
+-- Previews focused quest rewards and merchant items on the conversation model.
 local driver = CreateFrame("Frame")
 local owner, button, hint, hintLegend
 local KEY = "PAD4"
 local CLICK = "CLICK FullscreenMenusQuestRewardPreview:LeftButton"
 
 local function GetFooter()
+    if MerchantFrame and MerchantFrame:IsVisible() then return MerchantFrame.gamepadFooter end
     return QuestFrame and QuestFrame:IsVisible() and QuestFrame.gamepadFooter
 end
 
@@ -27,7 +28,33 @@ local function RewardsHaveFocus(footer)
         and not GamepadSharedUtility.IsSuspendFooterShown()
 end
 
+local function GetMerchantPreviewLink(footer)
+    local manager = GamepadMode and GamepadMode.FrameControlsManager
+    if MerchantFrame.selectedTab ~= 1 or not manager or not manager.isUIFocused
+        or manager.focusedFrame ~= MerchantFrame or GetCurrentKeyBoardFocus()
+        or not SmartNavigation or GamepadSharedUtility.IsSuspendFooterShown() then return end
+    if footer and footer.bindings then
+        local stack = GamepadSharedUtility.InputBindingManager.bindingSetStack
+        local top = stack and stack[#stack]
+        if not top or top.name ~= footer.bindings.name then return end
+    end
+    local focused = SmartNavigation:GetCurrentButton()
+    if not focused or not focused:IsVisible() then return end
+    for slot = 1, MERCHANT_ITEMS_PER_PAGE do
+        local row = _G["MerchantItem" .. slot]
+        local item = _G["MerchantItem" .. slot .. "ItemButton"]
+        if item and (focused == item or focused == row) and item.hasItem and item:IsVisible() then
+            local link = GetMerchantItemLink(item:GetID())
+            if link and C_Item.IsDressableItemByID(link) and NS.ConversationModels:CanPreviewReward() then
+                return link
+            end
+            return
+        end
+    end
+end
+
 local function GetPreviewLink(footer)
+    if MerchantFrame and MerchantFrame:IsVisible() then return GetMerchantPreviewLink(footer) end
     if not RewardsHaveFocus(footer) or not SmartNavigation then return end
     local focused = SmartNavigation:GetCurrentButton()
     if not focused or not focused:IsVisible() or focused.objectType ~= "item"
@@ -45,20 +72,26 @@ local function GetPreviewLink(footer)
     end
 end
 
+-- Merchant footers can attach their legend directly to a shop subpanel.
+local function FindVisibleLegend(panel)
+    for _, child in ipairs({ panel:GetChildren() }) do
+        if not child:IsForbidden() and child:IsVisible() then
+            if child.promptContainerFrame and child.promptFramesAddOrder then return child end
+            local nested = FindVisibleLegend(child)
+            if nested then return nested end
+        end
+    end
+end
+
+local merchantLegend
 local function RefreshHint(legend, visible, enabled)
     local container = legend.promptContainerFrame
     if not container then return end
     if not hint then
-        hint = CreateFrame("Frame", nil, container)
+        hint = CreateFrame("Frame", nil, container, "InputPromptOneIconWithTextTemplate")
         hint.ignoreInLayout = true
-        hint:SetHeight(Layout.promptIconSize)
-        hint.Icon = hint:CreateTexture(nil, "ARTWORK")
-        hint.Icon:SetSize(Layout.promptIconSize, Layout.promptIconSize)
-        hint.Icon:SetPoint("LEFT")
-        local label = hint:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-        label:SetPoint("LEFT", hint.Icon, "RIGHT", Layout.promptLabelGap, 0)
-        label:SetText("Try On")
-        hint:SetWidth(label:GetStringWidth() + Layout.promptIconSize + Layout.promptLabelGap)
+        hint:SetPromptInputIconKey(1, GAMEPAD_FACE_TOP)
+        hint:SetPromptText("Try On")
     end
     if hint:GetParent() ~= container then hint:SetParent(container) end
     hintLegend = legend
@@ -94,8 +127,6 @@ local function RefreshHint(legend, visible, enabled)
             hint:ClearAllPoints()
             hint:SetPoint("TOPLEFT", container, "TOPLEFT", x, y)
         end
-        local atlas = InputIconTextureSetUtility.GetNormalActiveInputIconButtonTexture(GAMEPAD_FACE_TOP)
-        if atlas then hint.Icon:SetAtlas(atlas) end
         hint:SetAlpha(enabled and 1 or 0.4)
     end
     if container:GetWidth() ~= width or container:GetHeight() ~= height then
@@ -152,8 +183,17 @@ local function Refresh()
     local link = GetPreviewLink(footer)
     local enabled = link and not InCombatLockdown()
     local legend = footer and footer.inputLegend
-    if hintLegend and hintLegend ~= legend then RefreshHint(hintLegend, false, false) end
-    if legend then RefreshHint(legend, link ~= nil, enabled) end
+    if link and MerchantFrame and MerchantFrame:IsVisible() and not (legend and legend:IsVisible()) then
+        if not merchantLegend or not merchantLegend:IsVisible() then
+            merchantLegend = FindVisibleLegend(MerchantFrame)
+        end
+        legend = merchantLegend
+    end
+    if hintLegend and hintLegend ~= legend then
+        RefreshHint(hintLegend, false, false)
+        hintLegend = nil
+    end
+    if legend and (link or hintLegend) then RefreshHint(legend, link ~= nil, enabled) end
     if not owner or InCombatLockdown() then return end
     if enabled then
         if GetBindingAction(KEY, true) ~= CLICK then

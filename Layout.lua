@@ -5,7 +5,6 @@ NS.Layout = {
     edgeMargin = 14,
     promptIconSize = 24,
     promptPadding = 10,
-    promptLabelGap = 5,
     promptGap = 15,
     promptRowGap = 11,
     modelSideInset = 0.02,

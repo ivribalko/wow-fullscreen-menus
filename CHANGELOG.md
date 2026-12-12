@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added a Triangle Try On hint in the merchant’s bottom panel for previewing highlighted wearable merchandise on the conversation model.
+
 - Moved reward tooltips to the right of the quest window during turn-in so the quest text stays readable.
 
 - Deferred player-trade cleanup until native gamepad focus teardown finishes and skipped duplicate gamepad bag closure.
