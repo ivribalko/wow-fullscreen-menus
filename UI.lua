@@ -546,6 +546,11 @@ function UI:LayoutNativePanel()
     -- Measure once for this menu type; content and size changes keep its layout.
     local width, height = panel:GetWidth(), panel:GetHeight()
     local left, bottom, right, top = self:GetNativePanelBounds(panel)
+    if (panel == BankFrame or panel == TradeFrame) and InputUtil.IsGamepadUIEnabled() then
+        -- Include the Square prompt below existing tabs and legends in the fit.
+        state.promptBottom = bottom - Layout.rowGap
+        bottom = state.promptBottom - Layout.promptIconSize - 2 * Layout.rowGap
+    end
     local naturalWidth = (right - left) * parentScale * state.scale
     local naturalHeight = (top - bottom) * parentScale * state.scale
     local fit = math.min(Layout.maxScale, availableWidth / naturalWidth, availableHeight / naturalHeight)

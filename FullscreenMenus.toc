@@ -17,3 +17,6 @@ ConversationEmotes.lua
 ConversationActor.xml
 ConversationModels.lua
 QuestRewardPreview.lua
+GamepadHint.lua
+GamepadBankWithdraw.lua
+GamepadTrade.lua

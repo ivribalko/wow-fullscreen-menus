@@ -4,6 +4,8 @@ Fullscreen Menus is designed for playing World of Warcraft Forever on a TV, maki
 
 Open Character, Player Spells, the map, bags, and other supported menus with the usual shortcuts. Native controller navigation, keyboard shortcuts, mouse controls, and item actions remain available. Closing menus restores the normal game UI.
 
+The fullscreen bank and trade panels reserve space below their native controls for a Square hint. Square moves the selected bank stack to inventory or presses the visible Trade button. Switching to inventory releases the shortcut. Native confirmation dialogs remain in place. In-game validation is pending.
+
 ## Compatibility
 
 - Supports WoW Forever beta 1.60.1 (`16001`).
@@ -63,6 +65,8 @@ An 80% black backdrop covers the game viewport, while native content stays insid
 Registered native menus are discovered automatically. Opening and interaction callbacks recheck visible menus after native handlers finish, restoring fullscreen presentation if a quest completion or other interaction clears it. Periodic discovery also recovers visible menus missing their presentation. Nested selectors remain part of their parent menu. The loot pickup popup, tutorial bubbles, incidental popups, and forbidden frames are excluded from automatic presentation. Combat presentation skips protected frames.
 
 ## Architecture
+
+- [GamepadHint.lua](GamepadHint.lua) draws the shared controller prompt. [GamepadBankWithdraw.lua](GamepadBankWithdraw.lua) and [GamepadTrade.lua](GamepadTrade.lua) handle Square on the active panel.
 
 - [FullscreenMenus.toc](FullscreenMenus.toc) loads the addon modules; [Bindings.xml](Bindings.xml) declares shortcuts, and [Integration.lua](Integration.lua) connects native input, interaction events, and UI isolation.
 - [Layout.lua](Layout.lua) defines shared layout constants; [Data.lua](Data.lua) manages saved settings and refreshes; [UI.lua](UI.lua) handles fullscreen placement, the backdrop, and fades.

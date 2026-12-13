@@ -4,6 +4,7 @@ local _, NS = ...
 NS.Layout = {
     edgeMargin = 14,
     promptIconSize = 24,
+    promptTextGap = 5,
     promptPadding = 10,
     promptGap = 15,
     promptRowGap = 11,
