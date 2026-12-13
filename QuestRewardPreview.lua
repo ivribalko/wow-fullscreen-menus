@@ -4,6 +4,8 @@ local Layout = NS.Layout
 -- Previews focused quest rewards and merchant items on the conversation model.
 local driver = CreateFrame("Frame")
 local owner, button, hint, hintLegend
+local tooltipHint, tooltipsHidden
+local TOOLTIP_CLICK = "CLICK FullscreenMenusQuestRewardPreview:RightButton"
 local KEY = "PAD4"
 local CLICK = "CLICK FullscreenMenusQuestRewardPreview:LeftButton"
 
@@ -53,7 +55,7 @@ local function GetMerchantPreviewLink(footer)
     end
 end
 
-local function GetPreviewLink(footer)
+local function GetRewardActions(footer)
     if MerchantFrame and MerchantFrame:IsVisible() then return GetMerchantPreviewLink(footer) end
     if not RewardsHaveFocus(footer) or not SmartNavigation then return end
     local focused = SmartNavigation:GetCurrentButton()
@@ -64,10 +66,10 @@ local function GetPreviewLink(footer)
     -- Verify membership instead of trusting a stale navigation button or item choice.
     for _, reward in ipairs(rewards.RewardButtons) do
         if reward == focused then
-            if not NS.ConversationModels:CanPreviewReward() then return end
             local link = GetQuestItemLink(reward.type, reward:GetID())
-            if link and C_Item.IsDressableItemByID(link) then return link end
-            return
+            local preview = link and C_Item.IsDressableItemByID(link)
+                and NS.ConversationModels:CanPreviewReward() and link
+            return preview, reward
         end
     end
 end
@@ -84,7 +86,7 @@ local function FindVisibleLegend(panel)
 end
 
 local merchantLegend
-local function RefreshHint(legend, link, enabled)
+local function RefreshHint(legend, link, showTooltipHint, enabled)
     local container = legend.promptContainerFrame
     if not container then return end
     if not hint then
@@ -93,6 +95,13 @@ local function RefreshHint(legend, link, enabled)
         hint:SetPromptInputIconKey(1, GAMEPAD_FACE_TOP)
     end
     if hint:GetParent() ~= container then hint:SetParent(container) end
+    if showTooltipHint and not tooltipHint then
+        tooltipHint = CreateFrame("Frame", nil, container, "InputPromptOneIconWithTextTemplate")
+        tooltipHint.ignoreInLayout = true
+        tooltipHint:SetPromptInputIconKey(1, GAMEPAD_STICK_RIGHT_PRESS)
+        tooltipHint:SetPromptText("Tooltips")
+    end
+    if showTooltipHint and tooltipHint:GetParent() ~= container then tooltipHint:SetParent(container) end
     hintLegend = legend
 
     -- Read native prompt bounds afresh; never register in native layout tables
@@ -109,30 +118,36 @@ local function RefreshHint(legend, link, enabled)
     end
     local width = legend.wrapAroundRowWidth and container:GetWidth() or right
     local height = bottom
+    local function PlacePrompt(prompt)
+        local x, y = Layout.promptPadding, -Layout.promptPadding
+        if last then
+            local _, _, _, lastX, lastY = last:GetPoint(1)
+            x, y = lastX + last:GetWidth() + Layout.promptGap, lastY
+        end
+        if legend.wrapAroundRowWidth and x + prompt:GetWidth() + Layout.promptPadding > width then
+            x, y = Layout.promptPadding, y - Layout.promptIconSize - Layout.promptRowGap
+        end
+        if not legend.wrapAroundRowWidth then width = x + prompt:GetWidth() + Layout.promptPadding end
+        height = math.max(height, -y + Layout.promptIconSize + Layout.promptPadding)
+        local point, relative, relativePoint, oldX, oldY = prompt:GetPoint(1)
+        if point ~= "TOPLEFT" or relative ~= container or relativePoint ~= "TOPLEFT"
+            or oldX ~= x or oldY ~= y then
+            prompt:ClearAllPoints()
+            prompt:SetPoint("TOPLEFT", container, "TOPLEFT", x, y)
+        end
+        last = prompt
+        prompt:SetAlpha(enabled and 1 or 0.4)
+    end
     if link then
         local label = NS.ConversationModels:GetPreviewSlot(link) and "Reset" or "Try On"
         if hint.previewLabel ~= label then
             hint:SetPromptText(label)
             hint.previewLabel = label
         end
-        local x, y = Layout.promptPadding, -Layout.promptPadding
-        if last then
-            local _, _, _, lastX, lastY = last:GetPoint(1)
-            x, y = lastX + last:GetWidth() + Layout.promptGap, lastY
-        end
-        if legend.wrapAroundRowWidth and x + hint:GetWidth() + Layout.promptPadding > width then
-            x, y = Layout.promptPadding, y - Layout.promptIconSize - Layout.promptRowGap
-        end
-        if not legend.wrapAroundRowWidth then width = x + hint:GetWidth() + Layout.promptPadding end
-        height = math.max(height, -y + Layout.promptIconSize + Layout.promptPadding)
-        local point, relative, relativePoint, oldX, oldY = hint:GetPoint(1)
-        if point ~= "TOPLEFT" or relative ~= container or relativePoint ~= "TOPLEFT"
-            or oldX ~= x or oldY ~= y then
-            hint:ClearAllPoints()
-            hint:SetPoint("TOPLEFT", container, "TOPLEFT", x, y)
-        end
-        hint:SetAlpha(enabled and 1 or 0.4)
+        PlacePrompt(hint)
     end
+    if showTooltipHint then PlacePrompt(tooltipHint) end
+    if tooltipHint then tooltipHint:SetShown(showTooltipHint and true or false) end
     if container:GetWidth() ~= width or container:GetHeight() ~= height then
         container:SetSize(width, height)
     end
@@ -147,9 +162,10 @@ local function RefreshHint(legend, link, enabled)
     hint:SetShown(link and true or false)
 end
 
--- Keep the native reward tooltip beside the turn-in page as focus moves.
+-- Keep the native reward tooltip beside the quest page as focus moves.
 local function PositionRewardTooltip()
-    if not QuestFrameRewardPanel or not QuestFrameRewardPanel:IsVisible()
+    if not ((QuestFrameRewardPanel and QuestFrameRewardPanel:IsVisible())
+        or (QuestFrameDetailPanel and QuestFrameDetailPanel:IsVisible()))
         or not QuestInfoFrame or QuestInfoFrame.questLog or not GameTooltip:IsShown() then return end
     local rewards = QuestInfoFrame.rewardsFrame
     local tooltipOwner = GameTooltip:GetOwner()
@@ -166,8 +182,39 @@ local function PositionRewardTooltip()
     GameTooltip:SetPoint("TOPLEFT", QuestFrame, "TOPRIGHT", Layout.edgeMargin, 0)
 end
 
-local function Refresh()
+-- Preserve native tooltip content and focus while the reward is concealed.
+local savedAlpha = {}
+local function ConcealTooltip(frame)
+    if not frame:IsShown() then return end
+    local alpha = frame:GetAlpha()
+    if alpha ~= 0 then
+        savedAlpha[frame] = alpha
+        frame:SetAlpha(0)
+    end
+end
+
+local function RefreshRewardTooltip(reward)
     PositionRewardTooltip()
+    if tooltipsHidden and reward and GameTooltip:IsShown() and GameTooltip:GetOwner() == reward then
+        ConcealTooltip(GameTooltip)
+        if GameTooltip.shoppingTooltips then
+            for _, tooltip in ipairs(GameTooltip.shoppingTooltips) do
+                ConcealTooltip(tooltip)
+            end
+        end
+    elseif next(savedAlpha) then
+        -- These frames are shared with other menus and mouse hover.
+        for frame, alpha in pairs(savedAlpha) do
+            if frame:GetAlpha() == 0 then frame:SetAlpha(alpha) end
+            savedAlpha[frame] = nil
+        end
+    end
+end
+
+local function Refresh(_, event)
+    if event == "QUEST_FINISHED" or not QuestFrame or not QuestFrame:IsShown() then
+        tooltipsHidden = false
+    end
     if not owner and not InCombatLockdown() then
         owner = CreateFrame("Frame", nil, UIParent, "SecureHandlerStateTemplate")
         owner:SetAttribute("_onstate-combat", [[
@@ -177,15 +224,22 @@ local function Refresh()
         button = CreateFrame("Button", "FullscreenMenusQuestRewardPreview", UIParent)
         button:EnableMouse(false)
         button:RegisterForClicks("AnyDown")
-        button:SetScript("OnClick", function()
+        button:SetScript("OnClick", function(_, click)
             if InCombatLockdown() then return end
-            local link = GetPreviewLink(GetFooter())
-            if link then NS.ConversationModels:PreviewReward(link) end
+            local link, reward = GetRewardActions(GetFooter())
+            if click == "RightButton" then
+                if reward then
+                    tooltipsHidden = not tooltipsHidden
+                    RefreshRewardTooltip(reward)
+                end
+            elseif link then NS.ConversationModels:PreviewReward(link) end
         end)
     end
     local footer = GetFooter()
-    local link = GetPreviewLink(footer)
-    local enabled = link and not InCombatLockdown()
+    local link, reward = GetRewardActions(footer)
+    RefreshRewardTooltip(reward)
+    local showTooltipHint = reward ~= nil
+    local enabled = not InCombatLockdown()
     local legend = footer and footer.inputLegend
     if link and MerchantFrame and MerchantFrame:IsVisible() and not (legend and legend:IsVisible()) then
         if not merchantLegend or not merchantLegend:IsVisible() then
@@ -194,20 +248,24 @@ local function Refresh()
         legend = merchantLegend
     end
     if hintLegend and hintLegend ~= legend then
-        RefreshHint(hintLegend, false, false)
+        RefreshHint(hintLegend, false, false, false)
         hintLegend = nil
     end
-    if legend and (link or hintLegend) then RefreshHint(legend, link, enabled) end
-    if not owner or InCombatLockdown() then return end
-    if enabled then
-        if GetBindingAction(KEY, true) ~= CLICK then
-            owner:Execute([[self:SetBindingClick(true, "PAD4", "FullscreenMenusQuestRewardPreview", "LeftButton")]])
-        end
-    else
-        owner:Execute([[self:ClearBindings()]])
+    if legend and (link or showTooltipHint or hintLegend) then RefreshHint(legend, link, showTooltipHint, enabled) end
+    if not owner or not enabled then return end
+    local previewBound = GetBindingAction(KEY, true) == CLICK
+    local tooltipBound = GetBindingAction("PADRSTICK", true) == TOOLTIP_CLICK
+    if previewBound == (not not link) and tooltipBound == (not not showTooltipHint) then return end
+    owner:Execute([[self:ClearBindings()]])
+    if link then
+        owner:Execute([[self:SetBindingClick(true, "PAD4", "FullscreenMenusQuestRewardPreview", "LeftButton")]])
+    end
+    if reward then
+        owner:Execute([[self:SetBindingClick(true, "PADRSTICK", "FullscreenMenusQuestRewardPreview", "RightButton")]])
     end
 end
 
+driver:RegisterEvent("QUEST_FINISHED")
 driver:RegisterEvent("PLAYER_LOGIN")
 driver:RegisterEvent("PLAYER_REGEN_ENABLED")
 driver:RegisterEvent("PLAYER_REGEN_DISABLED")
