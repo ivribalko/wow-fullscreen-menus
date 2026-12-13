@@ -4,9 +4,9 @@
 
 - Added R3 Tooltips for quest rewards. The reward tooltip and equipment comparisons start visible and toggle together across reward selections. Pressing R3 again restores the focused reward without moving selection.
 
-- Added a Triangle Try On hint in the merchant’s bottom panel for previewing highlighted wearable merchandise on the conversation model.
+- Added a Triangle Preview hint in the merchant’s bottom panel for previewing highlighted wearable merchandise on the conversation model.
 
-- Moved reward tooltips to the right of the quest window during turn-in so the quest text stays readable.
+- Restored native placement for quest reward tooltips and equipment comparisons.
 
 - Deferred player-trade cleanup until native gamepad focus teardown finishes and skipped duplicate gamepad bag closure.
 

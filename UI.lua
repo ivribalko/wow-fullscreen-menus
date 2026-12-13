@@ -548,8 +548,8 @@ function UI:LayoutNativePanel()
     local left, bottom, right, top = self:GetNativePanelBounds(panel)
     if (panel == BankFrame or panel == TradeFrame) and InputUtil.IsGamepadUIEnabled() then
         -- Include the Square prompt below existing tabs and legends in the fit.
-        state.promptBottom = bottom - Layout.rowGap
-        bottom = state.promptBottom - Layout.promptIconSize - 2 * Layout.rowGap
+        state.promptBottom = bottom
+        bottom = state.promptBottom - Layout.promptIconSize - 2 * Layout.promptPadding
     end
     local naturalWidth = (right - left) * parentScale * state.scale
     local naturalHeight = (top - bottom) * parentScale * state.scale

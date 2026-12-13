@@ -139,7 +139,7 @@ local function RefreshHint(legend, link, showTooltipHint, enabled)
         prompt:SetAlpha(enabled and 1 or 0.4)
     end
     if link then
-        local label = NS.ConversationModels:GetPreviewSlot(link) and "Reset" or "Try On"
+        local label = NS.ConversationModels:GetPreviewSlot(link) and "Reset" or "Preview"
         if hint.previewLabel ~= label then
             hint:SetPromptText(label)
             hint.previewLabel = label
@@ -162,26 +162,6 @@ local function RefreshHint(legend, link, showTooltipHint, enabled)
     hint:SetShown(link and true or false)
 end
 
--- Keep the native reward tooltip beside the quest page as focus moves.
-local function PositionRewardTooltip()
-    if not ((QuestFrameRewardPanel and QuestFrameRewardPanel:IsVisible())
-        or (QuestFrameDetailPanel and QuestFrameDetailPanel:IsVisible()))
-        or not QuestInfoFrame or QuestInfoFrame.questLog or not GameTooltip:IsShown() then return end
-    local rewards = QuestInfoFrame.rewardsFrame
-    local tooltipOwner = GameTooltip:GetOwner()
-    if not rewards or not tooltipOwner or tooltipOwner:IsForbidden() then return end
-    while tooltipOwner ~= rewards do
-        tooltipOwner = tooltipOwner:GetParent()
-        if not tooltipOwner or tooltipOwner:IsForbidden() then return end
-    end
-    local point, relative, relativePoint, x, y = GameTooltip:GetPoint(1)
-    if point == "TOPLEFT" and relative == QuestFrame and relativePoint == "TOPRIGHT"
-        and x == Layout.edgeMargin and y == 0 then return end
-    GameTooltip:SetAnchorType("ANCHOR_NONE")
-    GameTooltip:ClearAllPoints()
-    GameTooltip:SetPoint("TOPLEFT", QuestFrame, "TOPRIGHT", Layout.edgeMargin, 0)
-end
-
 -- Preserve native tooltip content and focus while the reward is concealed.
 local savedAlpha = {}
 local function ConcealTooltip(frame)
@@ -194,7 +174,6 @@ local function ConcealTooltip(frame)
 end
 
 local function RefreshRewardTooltip(reward)
-    PositionRewardTooltip()
     if tooltipsHidden and reward and GameTooltip:IsShown() and GameTooltip:GetOwner() == reward then
         ConcealTooltip(GameTooltip)
         if GameTooltip.shoppingTooltips then

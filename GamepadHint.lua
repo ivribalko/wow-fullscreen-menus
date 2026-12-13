@@ -1,8 +1,6 @@
 -- Shared Square prompt below the active controller panel.
 local _, addon = ...
 
-local Layout = addon.Layout
-
 function addon.HasSquareHint(panel)
     local ui = addon.UI
     local state = ui.nativePanelLayout
@@ -12,28 +10,35 @@ function addon.HasSquareHint(panel)
 end
 
 function addon.CreateSquareHint(panel, text)
-    local hint = CreateFrame("Frame", nil, addon.UI.nativeChrome, "BackdropTemplate")
-    hint:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8" })
-    hint:SetBackdropColor(0, 0, 0, 0.85)
-    hint.icon = hint:CreateTexture(nil, "ARTWORK")
-    hint.icon:SetSize(Layout.promptIconSize, Layout.promptIconSize)
-    hint.icon:SetPoint("LEFT", Layout.promptPadding, 0)
-    local label = hint:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    label:SetPoint("LEFT", hint.icon, "RIGHT", Layout.promptTextGap, 0)
-    label:SetText(text)
-    hint:SetSize(label:GetStringWidth() + Layout.promptIconSize + Layout.promptTextGap + 2 * Layout.promptPadding,
-        Layout.promptIconSize + 2 * Layout.rowGap)
+    local key = panel == BankFrame and "bankSquareHint" or "tradeSquareHint"
+    local hint = InputPromptLegends.CreateInputLegend(addon.UI.nativeChrome, key)
+    -- Forever exposes the legend and prompt template without CreateFrameAction.
+    local container = hint.promptContainerFrame
+    local prompt = CreateFrame("Frame", nil, container, "InputPromptOneIconWithTextTemplate")
+    prompt:SetPromptInputIconKey(1, GAMEPAD_FACE_LEFT)
+    prompt:SetPromptText(text)
+    local padding = addon.Layout.promptPadding
+    prompt:SetPoint("TOPLEFT", container, "TOPLEFT", padding, -padding)
+    hint:SetSize(prompt:GetWidth() + 2 * padding, addon.Layout.promptIconSize + 2 * padding)
+    container:SetSize(hint:GetSize())
+
     function hint:Refresh(enabled)
         local state = addon.UI.nativePanelLayout
         if self.layout ~= state then
             self.layout = state
             self:SetScale(panel:GetEffectiveScale() / self:GetParent():GetEffectiveScale())
             self:ClearAllPoints()
-            self:SetPoint("TOP", panel, "BOTTOM", 0, state.promptBottom)
+            self:SetPoint("TOPLEFT", panel, "BOTTOMLEFT", 0, state.promptBottom)
         end
-        local atlas = InputIconTextureSetUtility.GetNormalActiveInputIconButtonTexture(GAMEPAD_FACE_LEFT)
-        if atlas and self.icon:GetAtlas() ~= atlas then self.icon:SetAtlas(atlas) end
-        self:SetAlpha(enabled and 1 or 0.45)
+        enabled = not not enabled
+        if self.promptEnabled ~= enabled then
+            self.promptEnabled = enabled
+            if prompt.EnablePrompt and prompt.DisablePrompt then
+                if enabled then prompt:EnablePrompt() else prompt:DisablePrompt() end
+            else
+                prompt:SetAlpha(enabled and 1 or 0.4)
+            end
+        end
         self:Show()
     end
     return hint
