@@ -4,7 +4,7 @@ Fullscreen Menus is designed for playing World of Warcraft Forever on a TV, maki
 
 Open Character, Player Spells, the map, bags, and other supported menus with the usual shortcuts. Native controller navigation, keyboard shortcuts, mouse controls, and item actions remain available. Closing menus restores the normal game UI.
 
-The fullscreen bank and trade panels use the same left-aligned native controller footer as inventory for their Square hints. Square moves the selected bank stack to inventory or presses the visible Trade button. Switching to inventory releases the shortcut. Native confirmation dialogs remain in place. In-game validation is pending.
+The fullscreen bank and trade panels use the same left-aligned native controller footer as inventory for their Square hints. Square moves the selected bank stack to inventory or presses the visible Trade button. R3 cleans up the active character or account bank using the native confirmation setting. Its hint sits beside Move to Inventory in the same footer. Switching to inventory releases both bank shortcuts. Native confirmation dialogs remain in place. In-game validation is pending.
 
 ## Compatibility
 
@@ -66,7 +66,7 @@ Registered native menus are discovered automatically. Opening and interaction ca
 
 ## Architecture
 
-- [GamepadHint.lua](GamepadHint.lua) draws the shared controller prompt. [GamepadBankWithdraw.lua](GamepadBankWithdraw.lua) and [GamepadTrade.lua](GamepadTrade.lua) handle Square on the active panel.
+- [GamepadHint.lua](GamepadHint.lua) draws the shared controller prompt. [GamepadBankWithdraw.lua](GamepadBankWithdraw.lua) and [GamepadTrade.lua](GamepadTrade.lua) handle bank withdrawal and cleanup, and trade confirmation, respectively.
 
 - [FullscreenMenus.toc](FullscreenMenus.toc) loads the addon modules; [Bindings.xml](Bindings.xml) declares shortcuts, and [Integration.lua](Integration.lua) connects native input, interaction events, and UI isolation.
 - [Layout.lua](Layout.lua) defines shared layout constants; [Data.lua](Data.lua) manages saved settings and refreshes; [UI.lua](UI.lua) handles fullscreen placement, the backdrop, and fades.

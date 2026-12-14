@@ -22,7 +22,25 @@ function addon.CreateSquareHint(panel, text)
     hint:SetSize(prompt:GetWidth() + 2 * padding, addon.Layout.promptIconSize + 2 * padding)
     container:SetSize(hint:GetSize())
 
-    function hint:Refresh(enabled)
+    local cleanup
+    if panel == BankFrame then
+        cleanup = CreateFrame("Frame", nil, container, "InputPromptOneIconWithTextTemplate")
+        cleanup:SetPromptInputIconKey(1, GAMEPAD_STICK_RIGHT_PRESS)
+        cleanup:SetPoint("LEFT", prompt, "RIGHT", addon.Layout.promptGap, 0)
+    end
+
+    function hint:Refresh(enabled, cleanupText, cleanupEnabled)
+        if cleanup and self.cleanupText ~= cleanupText then
+            self.cleanupText = cleanupText
+            cleanup:SetPromptText(cleanupText)
+            local width = prompt:GetWidth() + addon.Layout.promptGap + cleanup:GetWidth() + 2 * padding
+            self:SetWidth(width)
+            container:SetWidth(width)
+        end
+        if cleanup and self.cleanupEnabled ~= cleanupEnabled then
+            self.cleanupEnabled = cleanupEnabled
+            if cleanupEnabled then cleanup:EnablePrompt() else cleanup:DisablePrompt() end
+        end
         local state = addon.UI.nativePanelLayout
         if self.layout ~= state then
             self.layout = state

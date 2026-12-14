@@ -1,11 +1,15 @@
--- Withdraw the controller-selected bank stack using the native right-click action.
+-- Handle Square withdrawal and R3 cleanup in the shared bank footer.
 local _, addon = ...
 local driver = CreateFrame("Frame")
 local owner, hint
 local bag, slot, itemID
 local click = "CLICK FullscreenMenusBankWithdraw:LeftButton"
 
+local cleanupClick = "CLICK FullscreenMenusBankCleanup:LeftButton"
+local boundBankType
+
 local function ActivePanel()
+    if BankCleanUpConfirmationPopup and BankCleanUpConfirmationPopup:IsShown() then return end
     if not BankFrame or not BankFrame:IsVisible()
         or not addon.HasSquareHint(BankFrame) or InCombatLockdown() then return end
     local manager = GamepadMode and GamepadMode.FrameControlsManager
@@ -31,6 +35,15 @@ local function Selection(panel)
     if info and info.itemID and not info.isLocked then return tab, index, info.itemID end
 end
 
+local function CleanupTarget(panel)
+    local sort = panel and panel.AutoSortButton
+    if not sort or not panel:IsVisible() or not sort:IsEnabled() then return end
+    local bankType = BankFrame:GetActiveBankType()
+    if bankType and C_Bank.CanUseBank(bankType) and C_Bank.FetchNumPurchasedBankTabs(bankType) > 0 then
+        return bankType, sort
+    end
+end
+
 local function Initialize()
     owner = CreateFrame("Frame", nil, UIParent, "SecureHandlerStateTemplate")
     owner:SetAttribute("_onstate-combat", [[
@@ -47,6 +60,14 @@ local function Initialize()
         end
     end)
 
+    local cleanup = CreateFrame("Button", "FullscreenMenusBankCleanup", UIParent)
+    cleanup:EnableMouse(false)
+    cleanup:RegisterForClicks("AnyDown")
+    cleanup:SetScript("OnClick", function()
+        local bankType, sort = CleanupTarget(ActivePanel())
+        if bankType and bankType == boundBankType then sort:AutoSortBank() end
+    end)
+
     hint = addon.CreateSquareHint(BankFrame, "Move to Inventory")
 end
 
@@ -54,16 +75,27 @@ local function Refresh()
     local panel = ActivePanel()
     if panel and not owner then Initialize() end
     local tab, index, id = Selection(panel)
+    local bankType = CleanupTarget(panel)
+    if ((bag and not tab) or (boundBankType and not bankType)) and not InCombatLockdown() then
+        owner:Execute([[self:ClearBindings()]])
+    end
+    if bankType and GetBindingAction("PADRSTICK", true) ~= cleanupClick then
+        owner:Execute([[self:SetBindingClick(true, "PADRSTICK", "FullscreenMenusBankCleanup", "LeftButton")]])
+    end
+    boundBankType = bankType
     if tab then
         if GetBindingAction("PAD3", true) ~= click then
             owner:Execute([[self:SetBindingClick(true, "PAD3", "FullscreenMenusBankWithdraw", "LeftButton")]])
         end
-    elseif bag and not InCombatLockdown() then
-        owner:Execute([[self:ClearBindings()]])
     end
     bag, slot, itemID = tab, index, id
     if panel then
-        hint:Refresh(tab and GetBindingAction("PAD3", true) == click)
+        local label = BAG_CLEANUP_BANK or "Clean Up Bank"
+        if BankFrame:GetActiveBankType() == Enum.BankType.Account then
+            label = BAG_CLEANUP_ACCOUNT_BANK or "Clean Up Account Bank"
+        end
+        hint:Refresh(tab and GetBindingAction("PAD3", true) == click, label,
+            bankType ~= nil and GetBindingAction("PADRSTICK", true) == cleanupClick)
     elseif hint then
         hint:Hide()
     end
