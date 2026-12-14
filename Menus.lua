@@ -247,7 +247,14 @@ end
 
 function Menus:Discover()
     for name in pairs(UIPanelWindows or {}) do self:Watch(_G[name]) end
-    for _, name in pairs(UISpecialFrames or {}) do self:Watch(_G[name]) end
+    -- Escape can dismiss an attached drawer independently of its owner.
+    -- Fitting the drawer alone breaks its anchors and fades out its parent.
+    for _, name in pairs(UISpecialFrames or {}) do
+        local panel = _G[name]
+        if self:IsAccessible(panel) and panel:GetParent() == UIParent then
+            self:Watch(panel)
+        end
+    end
     -- Layout attributes also register unnamed and dynamically created panels.
     -- Close buttons alone also occur on tutorials and transient popups, not just menus.
     for _, panel in ipairs({ UIParent:GetChildren() }) do

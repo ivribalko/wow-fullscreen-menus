@@ -62,6 +62,8 @@ Native panels and their visible selectors scale proportionally and center in the
 
 An 80% black backdrop covers the game viewport, while native content stays inside the UI safe area. Menus, the backdrop, and unrelated UI use short fades when opening or closing; tab switches are immediate. Forever closes native menus immediately instead of invoking their close handlers from a fade timer. Closing restores native placement and previously visible UI. Open menus retain their enlarged layout and backdrop when combat starts. All supported native menus and inventory bags retain the fullscreen backdrop in combat. Unprotected frames also receive fullscreen fitting; protected frames retain their native or previously fitted geometry until combat ends. Combat skips hiding unrelated UI and changing world-name/nameplate settings. Protected changes and saved-setting restoration wait until combat ends. On Forever beta, unrelated UI is faded without hiding or reparenting native frames, preserving native gamepad focus callbacks.
 
+Escape-to-close registration alone enables fullscreen fitting only for top-level windows. Attached settings panes retain their parent’s positioning and scale.
+
 Registered native menus are discovered automatically. Opening and interaction callbacks recheck visible menus after native handlers finish, restoring fullscreen presentation if a quest completion or other interaction clears it. Periodic discovery also recovers visible menus missing their presentation. Nested selectors remain part of their parent menu. The loot pickup popup, tutorial bubbles, incidental popups, and forbidden frames are excluded from automatic presentation. Combat presentation skips protected frames.
 
 ## Architecture
