@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed the player model holding its final pose after a conversation gesture. Both models share a six-second fallback timeout.
+
 - Added R3 Tooltips for quest rewards. The reward tooltip and equipment comparisons start visible and toggle together across reward selections. Pressing R3 again restores the focused reward without moving selection.
 
 - Added a Triangle Preview hint in the merchant’s bottom panel for previewing highlighted wearable merchandise on the conversation model.

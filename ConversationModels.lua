@@ -23,7 +23,7 @@ local emotes = {
     conversation = { talk, nod },
 }
 local emoteChance, emoteCooldown = 0.35, 3
-local npcSafetyTimeout, playerEmoteTimeout = 6, 3
+local gestureSafetyTimeout = 6
 local rotationDeadzone, rotationSpeed = 0.15, math.pi
 
 -- Read the mapped camera stick without taking ownership of native input bindings.
@@ -53,10 +53,8 @@ end
 
 local function stand(model)
     model.activeGesture = nil
-    if model.playback then
-        model.playback:SetScript("OnAnimFinished", nil)
-        model.playback:Hide()
-    end
+    model.playback:SetScript("OnAnimFinished", nil)
+    model.playback:Hide()
     model:SetAnimation(0)
 end
 
@@ -84,28 +82,26 @@ local function tryEmote(model, now, guaranteed)
     -- PlayerModel provides a separate completion event for scene actors
     -- that hold the final pose. Match the unit and animation variation.
     local playback = model.playback
-    if playback then
-        local function startPlayback()
-            if model.activeGesture ~= gesture then return end
-            playback:SetScript("OnModelLoaded", nil)
-            playback:SetScript("OnAnimFinished", nil)
-            playback:SetAnimation(animation, 0)
-            playback:SetScript("OnAnimFinished", function()
-                if model.activeGesture == gesture then stand(model) end
-            end)
-        end
-        playback:Show()
-        if playback.ready then
+    local function startPlayback()
+        if model.activeGesture ~= gesture then return end
+        playback:SetScript("OnModelLoaded", nil)
+        playback:SetScript("OnAnimFinished", nil)
+        playback:SetAnimation(animation, 0)
+        playback:SetScript("OnAnimFinished", function()
+            if model.activeGesture == gesture then stand(model) end
+        end)
+    end
+    playback:Show()
+    if playback.ready then
+        startPlayback()
+    else
+        playback:SetScript("OnModelLoaded", function()
+            playback.ready = true
             startPlayback()
-        else
-            playback:SetScript("OnModelLoaded", function()
-                playback.ready = true
-                startPlayback()
-            end)
-        end
+        end)
     end
     -- Looping animations may never report completion.
-    C_Timer.After(playback and npcSafetyTimeout or playerEmoteTimeout, function()
+    C_Timer.After(gestureSafetyTimeout, function()
         if model.activeGesture == gesture then stand(model) end
     end)
 end
@@ -384,6 +380,13 @@ end
 -- Actors share one scene, one native projection, and the scene's z=0 floor.
 local function createModel(scene, facing, side)
     local model = scene:CreateActor("FullscreenMenusConversationActorTemplate")
+    local playback = CreateFrame("PlayerModel", nil, scene)
+    playback:SetSize(1, 1)
+    playback:SetPoint("CENTER")
+    playback:SetAlpha(0)
+    playback:EnableMouse(false)
+    playback:Hide()
+    model.playback = playback
     model.ReturnToStand = stand
     model.facing, model.defaultFacing, model.side = facing, facing, side
     model:Hide()
@@ -438,11 +441,11 @@ function Models:Hide()
     driver:SetScript("OnUpdate", nil)
     if self.root then
         self.root:Hide()
-        self.npc.playback:SetScript("OnAnimFinished", nil)
-        self.npc.playback:SetScript("OnModelLoaded", nil)
-        self.npc.playback:Hide()
-        self.npc.playback:ClearModel()
         for _, model in ipairs({ self.player, self.npc }) do
+            model.playback:SetScript("OnAnimFinished", nil)
+            model.playback:SetScript("OnModelLoaded", nil)
+            model.playback:Hide()
+            model.playback:ClearModel()
             model:Hide()
             model:ClearModel()
             model.bounds, model.sideOffset = nil, nil
@@ -477,15 +480,13 @@ local function bind(model, unit, guid)
     --@end-alpha@
     if ok and success ~= false then
         model.guid = guid
-        if model.playback then
-            local playback = model.playback
-            playback:SetScript("OnAnimFinished", nil)
-            playback:ClearModel()
-            playback.ready = false
-            playback:SetScript("OnModelLoaded", function() playback.ready = true end)
-            playback:Show()
-            playback:SetUnit(unit)
-        end
+        local playback = model.playback
+        playback:SetScript("OnAnimFinished", nil)
+        playback:ClearModel()
+        playback.ready = false
+        playback:SetScript("OnModelLoaded", function() playback.ready = true end)
+        playback:Show()
+        playback:SetUnit(unit)
         measure(model)
     end
 end
@@ -533,13 +534,6 @@ function Models:Update()
         self.root:SetLightVisible(true)
         self.player = createModel(self.root, -0.35, 1)
         self.npc = createModel(self.root, 0.35, -1)
-        local playback = CreateFrame("PlayerModel", nil, self.root)
-        playback:SetSize(1, 1)
-        playback:SetPoint("CENTER")
-        playback:SetAlpha(0)
-        playback:EnableMouse(false)
-        playback:Hide()
-        self.npc.playback = playback
     elseif self.root:GetParent() ~= parent then
         self.root:SetParent(parent)
     end
