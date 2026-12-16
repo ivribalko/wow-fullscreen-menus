@@ -375,12 +375,26 @@ function UI:RestoreNativePanelLayout()
     self.restoringNativePanelLayout = nil
 end
 
--- Refit only when a drawer changes visibility. Keep the original restore anchors.
+-- Adjacent controls inside a tab share the same anchors as external drawers.
+-- Compare centers in panel units so small border overhangs don't trigger a refit.
+local function isExternalDrawer(panel, drawer)
+    if drawer:IsForbidden() or not drawer:IsVisible() then return false end
+    local x, y = drawer:GetCenter()
+    local left, bottom, width, height = panel:GetRect()
+    if not x or not y or not left or not bottom or not width or not height then return false end
+    local scale = drawer:GetEffectiveScale() / panel:GetEffectiveScale()
+    x, y = x * scale - left, y * scale - bottom
+    return x < 0 or x > width or y < 0 or y > height
+end
+
+-- Refit only when an external drawer opens or closes. Keep the original restore anchors.
 local watchedDrawers = setmetatable({}, { __mode = "k" })
 local function drawerChanged(drawer)
     local state = NS.UI.nativePanelLayout
     if not state or not state.drawers or state.drawers[drawer] == nil then return end
-    NS.UI:LayoutNativePanel()
+    if state.drawers[drawer] ~= isExternalDrawer(state.panel, drawer) then
+        NS.UI:LayoutNativePanel()
+    end
 end
 
 local function watchDrawer(drawer)
@@ -400,7 +414,7 @@ function UI:RefreshNativeDrawers()
             watchDrawer(drawer)
             state.drawers[drawer] = false
         end
-        if state.drawers[drawer] ~= (not not drawer:IsVisible()) then changed = true end
+        if state.drawers[drawer] ~= isExternalDrawer(state.panel, drawer) then changed = true end
     end)
     if changed then self:LayoutNativePanel() end
 end
@@ -444,8 +458,8 @@ function UI:GetNativePanelBounds(panel, drawers)
     if drawers then
         NS.Menus:DiscoverDrawers(panel, function(drawer)
             watchDrawer(drawer)
-            drawers[drawer] = not not drawer:IsVisible()
-            include(drawer, drawer)
+            drawers[drawer] = isExternalDrawer(panel, drawer)
+            if drawers[drawer] then include(drawer, drawer) end
         end)
     end
     -- Native footers create unnamed InputPromptLegend frames under their owner,
@@ -545,8 +559,8 @@ function UI:LayoutNativePanel()
         state = nil
     end
     if state and state.applied and state.drawers then
-        for drawer, visible in pairs(state.drawers) do
-            if visible ~= (not not drawer:IsVisible()) then
+        for drawer, external in pairs(state.drawers) do
+            if external ~= isExternalDrawer(panel, drawer) then
                 state.applied = false
                 break
             end
