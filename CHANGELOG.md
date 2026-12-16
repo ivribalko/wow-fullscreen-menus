@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Kept small confirmation dialogs, including Auctionator’s below-vendor warning, at their original size over the active menu.
+
 - Centered menus together with attached submenus and nested drawers, including the macro name and icon editor.
 
 - Fixed attached addon settings panes losing their anchors and disappearing with their parent when opened.

@@ -9,13 +9,23 @@ local function isQuestConversation(panel)
     return panel and (panel == GossipFrame or panel == QuestFrame)
 end
 
--- Loot pickup and its child panels retain their native popup presentation.
+-- Addons also register compact confirmation prompts for Escape dismissal.
+function Menus:IsCompactDialog(panel)
+    if panel:GetParent() ~= UIParent then return false end
+    local strata = panel:GetFrameStrata()
+    if strata ~= "DIALOG" and strata ~= "FULLSCREEN_DIALOG" then return false end
+    local height = panel:GetHeight()
+    return height > 0 and height <= 200 and panel:GetWidth() <= 600
+end
+
+-- Popups and their children retain their native presentation.
 function Menus:IsExcluded(panel)
     while self:IsAccessible(panel) do
         if panel == LootFrame or panel == EditModeManagerFrame or panel == GamepadActionBarEditFrame
             or panel == BarberShopFrame or panel == CharCustomizeFrame
             or panel == StackSplitFrame or panel == StaticPopup1 or panel == StaticPopup2
-            or panel == StaticPopup3 or panel == StaticPopup4 then return true end
+            or panel == StaticPopup3 or panel == StaticPopup4
+            or self:IsCompactDialog(panel) then return true end
         panel = panel:GetParent()
     end
     return false

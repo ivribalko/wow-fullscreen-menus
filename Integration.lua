@@ -497,7 +497,8 @@ function Integration:BeginUIIsolation(...)
     if Minimap then table.insert(candidates, 1, Minimap) end
     for _, candidate in ipairs(candidates) do
         local inspected, visible, combatProtected = pcall(function()
-            if candidate:IsForbidden() or not candidate:IsVisible() or isNativeGamepadFrame(candidate) then
+            if candidate:IsForbidden() or not candidate:IsVisible() or isNativeGamepadFrame(candidate)
+                or NS.Menus:IsCompactDialog(candidate) then
                 return false, false
             end
             if InCombatLockdown() and candidate:IsProtected() then return true, true end
