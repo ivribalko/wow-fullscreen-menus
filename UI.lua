@@ -375,9 +375,24 @@ function UI:RestoreNativePanelLayout()
     self.restoringNativePanelLayout = nil
 end
 
+-- Refit only when a drawer changes visibility. Keep the original restore anchors.
+local watchedDrawers = setmetatable({}, { __mode = "k" })
+local function drawerChanged(drawer)
+    local state = NS.UI.nativePanelLayout
+    if not state or not state.drawers or state.drawers[drawer] == nil then return end
+    NS.UI:LayoutNativePanel()
+end
+
+local function watchDrawer(drawer)
+    if watchedDrawers[drawer] then return end
+    watchedDrawers[drawer] = true
+    drawer:HookScript("OnShow", drawerChanged)
+    drawer:HookScript("OnHide", drawerChanged)
+end
+
 -- Measure native selectors and gamepad legends in panel units.
 -- Their combined rectangle keeps side tabs and bottom prompts inside the safe area.
-function UI:GetNativePanelBounds(panel)
+function UI:GetNativePanelBounds(panel, drawers)
     local width, height = panel:GetWidth(), panel:GetHeight()
     local left, bottom, right, top = 0, 0, width, height
     local panelLeft, panelBottom = panel:GetLeft(), panel:GetBottom()
@@ -415,6 +430,11 @@ function UI:GetNativePanelBounds(panel)
     -- including nested subpanels. Read their geometry without refreshing bindings.
     local function includeLegends(owner)
         for _, child in ipairs({ owner:GetChildren() }) do
+            if drawers and NS.Menus:IsAttachedSubmenu(child, owner) then
+                watchDrawer(child)
+                drawers[child] = not not child:IsVisible()
+                include(child, child)
+            end
             if not child:IsForbidden() and child:IsVisible() then
                 if child.promptContainerFrame and child.promptFrames then
                     include(child, child)
@@ -507,6 +527,14 @@ function UI:LayoutNativePanel()
         self:RestoreNativePanelLayout()
         state = nil
     end
+    if state and state.applied and state.drawers then
+        for drawer, visible in pairs(state.drawers) do
+            if visible ~= (not not drawer:IsVisible()) then
+                state.applied = false
+                break
+            end
+        end
+    end
     if state and state.applied then
         -- Native quest progress/reward transitions can reposition an open panel.
         -- Restore its fitted geometry without measuring changing content again.
@@ -545,7 +573,8 @@ function UI:LayoutNativePanel()
     end
     -- Measure once for this menu type; content and size changes keep its layout.
     local width, height = panel:GetWidth(), panel:GetHeight()
-    local left, bottom, right, top = self:GetNativePanelBounds(panel)
+    if not conversation then state.drawers = {} end
+    local left, bottom, right, top = self:GetNativePanelBounds(panel, state.drawers)
     if (panel == BankFrame or panel == TradeFrame) and InputUtil.IsGamepadUIEnabled() then
         -- Include the Square prompt below existing tabs and legends in the fit.
         state.promptBottom = bottom

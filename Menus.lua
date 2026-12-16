@@ -62,6 +62,25 @@ function Menus:GetMenuRoot(panel)
     return root
 end
 
+-- Native icon editors and side drawers move with their owning menu.
+function Menus:IsAttachedSubmenu(child, owner)
+    if not self:IsAccessible(child) then return false end
+    if child.IconSelector and child.BorderBox then return true end
+    if child:GetObjectType() ~= "Frame" then return false end
+    if not (child.CloseButton or child:IsToplevel()) then return false end
+    for index = 1, child:GetNumPoints() do
+        local point, relative, target = child:GetPoint(index)
+        if relative == owner and point and target and
+            ((point:find("LEFT") and target:find("RIGHT"))
+            or (point:find("RIGHT") and target:find("LEFT"))
+            or (point:find("TOP") and target:find("BOTTOM"))
+            or (point:find("BOTTOM") and target:find("TOP"))) then
+            return true
+        end
+    end
+    return false
+end
+
 -- Menu identities use Blizzard's launcher labels; panel headings can name a selected subtab.
 function Menus:GetTitle(panel)
     local name = panel:GetName()

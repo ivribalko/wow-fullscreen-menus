@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Centered menus together with attached drawers and icon pickers, including the macro name and icon editor.
+
 - Fixed attached addon settings panes losing their anchors and disappearing with their parent when opened.
 
 - Fixed the player model holding its final pose after a conversation gesture. Both models share a six-second fallback timeout.
