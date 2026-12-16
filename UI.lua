@@ -390,6 +390,21 @@ local function watchDrawer(drawer)
     drawer:HookScript("OnHide", drawerChanged)
 end
 
+-- The discovery ticker also catches drawers created after the opening layout.
+function UI:RefreshNativeDrawers()
+    local state = self.nativePanelLayout
+    if not state or not state.drawers or not state.panel:IsVisible() then return end
+    local changed = false
+    NS.Menus:DiscoverDrawers(state.panel, function(drawer)
+        if state.drawers[drawer] == nil then
+            watchDrawer(drawer)
+            state.drawers[drawer] = false
+        end
+        if state.drawers[drawer] ~= (not not drawer:IsVisible()) then changed = true end
+    end)
+    if changed then self:LayoutNativePanel() end
+end
+
 -- Measure native selectors and gamepad legends in panel units.
 -- Their combined rectangle keeps side tabs and bottom prompts inside the safe area.
 function UI:GetNativePanelBounds(panel, drawers)
@@ -426,15 +441,17 @@ function UI:GetNativePanelBounds(panel, drawers)
     elseif panel == WorldMapFrame then
         for _, definition in ipairs(self.mapTabs or {}) do includeTab(definition.button) end
     end
+    if drawers then
+        NS.Menus:DiscoverDrawers(panel, function(drawer)
+            watchDrawer(drawer)
+            drawers[drawer] = not not drawer:IsVisible()
+            include(drawer, drawer)
+        end)
+    end
     -- Native footers create unnamed InputPromptLegend frames under their owner,
     -- including nested subpanels. Read their geometry without refreshing bindings.
     local function includeLegends(owner)
         for _, child in ipairs({ owner:GetChildren() }) do
-            if drawers and NS.Menus:IsAttachedSubmenu(child, owner) then
-                watchDrawer(child)
-                drawers[child] = not not child:IsVisible()
-                include(child, child)
-            end
             if not child:IsForbidden() and child:IsVisible() then
                 if child.promptContainerFrame and child.promptFrames then
                     include(child, child)

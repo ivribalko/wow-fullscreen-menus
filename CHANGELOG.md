@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Centered menus together with attached drawers and icon pickers, including the macro name and icon editor.
+- Centered menus together with attached submenus and nested drawers, including the macro name and icon editor.
 
 - Fixed attached addon settings panes losing their anchors and disappearing with their parent when opened.
 

@@ -62,23 +62,43 @@ function Menus:GetMenuRoot(panel)
     return root
 end
 
--- Native icon editors and side drawers move with their owning menu.
-function Menus:IsAttachedSubmenu(child, owner)
-    if not self:IsAccessible(child) then return false end
-    if child.IconSelector and child.BorderBox then return true end
-    if child:GetObjectType() ~= "Frame" then return false end
-    if not (child.CloseButton or child:IsToplevel()) then return false end
+-- Side panels can anchor to the menu, an inner pane, or another drawer.
+local function oppositeEdges(point, target)
+    return (point:find("LEFT") and target:find("RIGHT"))
+        or (point:find("RIGHT") and target:find("LEFT"))
+        or (point:find("TOP") and target:find("BOTTOM"))
+        or (point:find("BOTTOM") and target:find("TOP"))
+end
+
+function Menus:IsAttachedSubmenu(child, panel)
+    if child:GetObjectType() ~= "Frame" or child.promptContainerFrame then return false end
+    if not (child.CloseButton or child:IsToplevel() or child:IsMouseClickEnabled()
+        or child:GetNumChildren() > 0) then return false end
     for index = 1, child:GetNumPoints() do
         local point, relative, target = child:GetPoint(index)
-        if relative == owner and point and target and
-            ((point:find("LEFT") and target:find("RIGHT"))
-            or (point:find("RIGHT") and target:find("LEFT"))
-            or (point:find("TOP") and target:find("BOTTOM"))
-            or (point:find("BOTTOM") and target:find("TOP"))) then
-            return true
+        if point and target and oppositeEdges(point, target) then
+            while relative and relative ~= panel and relative ~= UIParent and not relative:IsForbidden() do
+                relative = relative:GetParent()
+            end
+            if relative == panel then return true end
         end
     end
     return false
+end
+
+-- Watch hidden drawers under visible owners so their first opening is immediate.
+function Menus:DiscoverDrawers(panel, visit)
+    local function scan(owner)
+        for _, child in ipairs({ owner:GetChildren() }) do
+            if self:IsAccessible(child) then
+                if self:IsAttachedSubmenu(child, panel) then visit(child) end
+                if child:IsVisible() and not child.promptContainerFrame and child:GetNumChildren() > 0 then
+                    scan(child)
+                end
+            end
+        end
+    end
+    scan(panel)
 end
 
 -- Menu identities use Blizzard's launcher labels; panel headings can name a selected subtab.
@@ -281,6 +301,7 @@ function Menus:Discover()
             self:Watch(panel)
         end
     end
+    NS.UI:RefreshNativeDrawers()
     self:SchedulePresentationCheck()
 end
 
