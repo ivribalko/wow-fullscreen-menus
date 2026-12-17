@@ -5,6 +5,7 @@ manual-changelog: CHANGELOG.md
 ignore:
   - AGENTS.md
   - README.md
+  - Reference.md
   - Assets/AddonIcon.png
   - dist
   - __pycache__
