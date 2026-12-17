@@ -53,7 +53,4 @@ The project is licensed under the [MIT License](LICENSE). World of Warcraft and 
 
 ## Repository Rules
 
-- Target the installed Forever beta and follow the [native UI guidance](Reference.md#native-ui-integration).
-- Keep menu discovery separate from rendering. Reuse shared spacing and describe each module’s purpose.
 - Keep [diagnostics](Reference.md#diagnostics) limited to source and alpha builds.
-- Complete the [release checks](Reference.md#release-checks) before tagging a release.
