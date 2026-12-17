@@ -53,16 +53,7 @@ The project is licensed under the [MIT License](LICENSE). World of Warcraft and 
 
 ## Repository Rules
 
-- Follow the global Codex rules in addition to these repository-specific instructions.
-- Do not add tests to this repository.
-- Enclose all debug logs and diagnostic code, including calls, hooks, timers, state, and cleanup, in `--@alpha@` / `--@end-alpha@` markers. Verify marker usage against [CurseForge's packaging requirements](https://support.curseforge.com/support/solutions/articles/9000197910-repository-keyword-substitutions) so diagnostics run only in source and alpha builds and are commented out in packaged beta and release builds.
-- Retain useful alpha-only diagnostics after troubleshooting when needed.
-- Always reuse shared spacing constants for layout gaps instead of duplicating literal spacing values.
-- Target the installed Forever beta interface version; use native handlers for inventory actions and retain native transaction confirmations.
-- Search WoW UI source when needed: https://github.com/Gethe/wow-ui-source
-- Keep category and discovery logic independent of rendering, and document each module's purpose.
-- Use native item textures, the native player-model preview, and simple shapes; do not add generated artwork.
-- Keep runtime data, personal information, and local temporary files out of Git.
-- Keep README.md as a relative symlink to AGENTS.md; maintain a concise Architecture section there locating core and main files, without a separate architecture document.
-- Obtain explicit manual confirmation before every commit and every push.
-- Do not launch WoW, build applications, or take screenshots without an explicit request or approval.
+- Target the installed Forever beta and follow the [native UI guidance](Reference.md#native-ui-integration).
+- Keep menu discovery separate from rendering. Reuse shared spacing and describe each module’s purpose.
+- Keep [diagnostics](Reference.md#diagnostics) limited to source and alpha builds.
+- Complete the [release checks](Reference.md#release-checks) before tagging a release.

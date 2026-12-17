@@ -17,33 +17,23 @@ See the [README](README.md) for installation and everyday controls.
 - Reset normally restores the equipped item in one slot. If the game cannot identify the slot, Reset restores the whole outfit. Reward tooltips return when you start another quest conversation.
 - Rotating large models can clip their edges. Gestures follow dialogue text independently of voice playback. Repeated greetings can stay idle, and non-English text generally uses neutral gestures.
 
-## Development
+## Native UI integration
 
-See [CHANGELOG.md](CHANGELOG.md) for release notes.
+Consult the [Forever UI source](https://github.com/Gethe/wow-ui-source/tree/forever) when tracing menu behavior. Follow the game’s focus changes as panels open and close. Use native handlers for inventory actions and preserve transaction confirmations.
 
-Forever keeps its settings in its WTF directory. Keep SavedVariables, error captures, temporary files, and generated archives outside tracked source.
+Use the game’s item textures, player model, and simple shapes. Avoid generated artwork. Keep menu discovery and categorization independent of how a panel is drawn.
 
-Use the native `/reload` command to reload the UI. Reopen menus through their normal shortcuts after reloading.
+## Diagnostics
 
-Alpha builds retain up to 128 bank lifecycle and inventory-routing snapshots in the character's `bankDiagnostics` SavedVariables entry. These record event names, interaction types, and UI state without player or item data. Source and alpha builds also retain up to 32 Fullscreen Menus protected-action blocks in `blockedActions`, including the action name, combat state, menu mode, and Lua stack. Source and alpha builds also retain up to 16 numeric model projection snapshots in `modelProjectionDiagnostics`, including the shared camera, actor bounds and positions, and native projected ground coordinates without unit identities or item data. Source and alpha builds also retain up to 16 model-loading snapshots in `modelLoadingDiagnostics`, recording loader acceptance, actor readiness, measurement, and fit status without unit identities. A UI reload persists these captures. Diagnostic code are enclosed in `--@alpha@` / `--@end-alpha@` packager markers and excluded from packaged beta and release builds. Zipping raw source retains development behavior.
+Reproduce the issue in a source or alpha build, then use `/reload` to save the character’s diagnostic captures. Check for blocked actions and Lua errors. For inventory problems, compare focus before and after switching views. For missing characters, check whether the models loaded before investigating their placement.
 
-### Validation
+Keep captures bounded and free of personal data. Useful diagnostics can stay in the source. Enclose the entire diagnostic path, including setup and cleanup, in [CurseForge alpha markers](https://support.curseforge.com/support/solutions/articles/9000197910-repository-keyword-substitutions). A raw source archive retains diagnostics.
 
-After an explicitly requested launch or reload:
+## Release checks
 
-- Open and close bags independently and during bank, merchant, and player-trade interactions. Check service/Inventory switching, bank selectors, repair, buyback, money, trade acceptance, and transaction confirmations.
-- Check bag fitting at different UI sizes and restoration on close and combat.
-- Check Character equipment, preview, statistics, Reputation, Currency, Player Spells, Map, and discovered menus.
-- Check mouse and controller navigation, Escape, and Back.
-- Verify unrelated UI restores correctly and item-action dialogs remain usable. Inspect persisted error captures and debug logs for Lua errors and blocked actions.
+- Check menu placement at different UI scales, including attached panels, quest pages, and the fullscreen map. Enter and leave combat with a menu open, then check that the surrounding UI returns on close.
+- Try mouse, keyboard, and controller navigation. Check equipment previews, character tabs, spellbook editing, and dismissal with Escape and Back.
+- Open bags alone and alongside the bank, shop, mailbox, and trade. Switch views and check bank tabs, repair, buyback, money, trade acceptance, and confirmation dialogs.
+- Review saved diagnostics. Verify that packaged beta and release builds have no active diagnostics.
 
-## Releases
-
-CurseForge's repository integration packages pushed tags. [`.pkgmeta`](.pkgmeta) defines the archive layout and changelog; the manifest uses `@project-version@` for tag-based versioning.
-
-- Connect the repository to the CurseForge project and select tag-only packaging. Configure the webhook using the [automatic packaging instructions](https://support.curseforge.com/support/solutions/articles/9000197281). Store its token in the integration settings, never in repository files.
-- Update `CHANGELOG.md` before tagging. Use `MAJOR.MINOR.PATCH-beta.NUMBER` for Beta, `MAJOR.MINOR.PATCH` for Release, and tags containing `alpha` for Alpha. Avoid `rc`, which is not a CurseForge prerelease classification.
-- Complete in-game acceptance checks on Forever before a Release tag. Keep the manifest interface number aligned with Forever and verify the published file's game-version labels.
-- Commit the intended source revision and push its tag only with manual confirmation. CurseForge packages that revision, substitutes the version, processes alpha markers, and submits the archive for publication and moderation.
-
-The archive contains one `FullscreenMenus` folder supporting Forever. Repository documentation, tooling, source artwork, temporary files, and generated archives are excluded. Release notes come from `CHANGELOG.md`, rather than commit messages.
+Update the [changelog](CHANGELOG.md) before tagging. Use [tag-only packaging](https://support.curseforge.com/support/solutions/articles/9000197281) with `MAJOR.MINOR.PATCH` for releases, `MAJOR.MINOR.PATCH-beta.NUMBER` for betas, and tags containing `alpha` for diagnostic builds. Check the manifest against the installed Forever client and verify the published game version.
