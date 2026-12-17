@@ -37,7 +37,7 @@ Place the `FullscreenMenus` folder in `Interface/AddOns` and enable **Fullscreen
 
 **EnhanceQoL users** — Fullscreen Menus disables the EnhanceQoL Bags module. Reload the UI if prompted. To switch back, disable Fullscreen Menus and re-enable EnhanceQoL Bags.
 
-See the [reference](Reference.md) for controller tips and layout limitations, or the [changelog](CHANGELOG.md) for release notes.
+See the [reference](Reference.md) for controller tips and layout limitations.
 
 ## Architecture
 

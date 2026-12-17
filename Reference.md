@@ -36,4 +36,4 @@ Keep captures bounded and free of personal data. Useful diagnostics can stay in 
 - Open bags alone and alongside the bank, shop, mailbox, and trade. Switch views and check bank tabs, repair, buyback, money, trade acceptance, and confirmation dialogs.
 - Review saved diagnostics. Verify that packaged beta and release builds have no active diagnostics.
 
-Update the [changelog](CHANGELOG.md) before tagging. Use [tag-only packaging](https://support.curseforge.com/support/solutions/articles/9000197281) with `MAJOR.MINOR.PATCH` for releases, `MAJOR.MINOR.PATCH-beta.NUMBER` for betas, and tags containing `alpha` for diagnostic builds. Check the manifest against the installed Forever client and verify the published game version.
+Use [tag-only packaging](https://support.curseforge.com/support/solutions/articles/9000197281) with `MAJOR.MINOR.PATCH` for releases, `MAJOR.MINOR.PATCH-beta.NUMBER` for betas, and tags containing `alpha` for diagnostic builds. Check the manifest against the installed Forever client and verify the published game version.
