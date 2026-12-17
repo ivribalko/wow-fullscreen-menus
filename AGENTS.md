@@ -41,9 +41,9 @@ See the [reference](Reference.md) for controller tips and layout limitations, or
 
 ## Architecture
 
-- [FullscreenMenus.toc](FullscreenMenus.toc) sets the load order. [Bindings.xml](Bindings.xml) declares the inventory shortcut.
-- [Integration.lua](Integration.lua) handles input and events. [Menus.lua](Menus.lua) discovers native menus.
-- [UI.lua](UI.lua) fits menus, [NativeBags.lua](NativeBags.lua) arranges bags, and [ConversationModels.lua](ConversationModels.lua) displays characters.
+- [FullscreenMenus.toc](FullscreenMenus.toc) sets the load order. [Bindings.xml](Bindings.xml) declares the inventory shortcut. [Controller modules](src/controller/) handle bank and trade actions.
+- [Integration.lua](src/core/Integration.lua) handles input and events. [Menus.lua](src/menus/Menus.lua) discovers native menus.
+- [UI.lua](src/menus/UI.lua) fits menus, [NativeBags.lua](src/menus/NativeBags.lua) arranges bags, and [ConversationModels.lua](src/conversation/ConversationModels.lua) displays characters.
 
 ## Maintenance and license
 

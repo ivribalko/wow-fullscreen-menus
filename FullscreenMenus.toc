@@ -7,16 +7,16 @@
 ## SavedVariables: FullscreenMenusAccountDB
 ## SavedVariablesPerCharacter: FullscreenMenusDB
 
-Layout.lua
-Data.lua
-UI.lua
-NativeBags.lua
-Menus.lua
-Integration.lua
-ConversationEmotes.lua
-ConversationActor.xml
-ConversationModels.lua
-QuestRewardPreview.lua
-GamepadHint.lua
-GamepadBankWithdraw.lua
-GamepadTrade.lua
+src/core/Layout.lua
+src/core/Data.lua
+src/menus/UI.lua
+src/menus/NativeBags.lua
+src/menus/Menus.lua
+src/core/Integration.lua
+src/conversation/ConversationEmotes.lua
+src/conversation/ConversationActor.xml
+src/conversation/ConversationModels.lua
+src/conversation/QuestRewardPreview.lua
+src/controller/GamepadHint.lua
+src/controller/GamepadBankWithdraw.lua
+src/controller/GamepadTrade.lua
