@@ -34,16 +34,18 @@ Fullscreen Menus makes World of Warcraft Forever easier to read from the couch. 
 
 | Action | Controls |
 | --- | --- |
-| Switch between supported views | **L2** or **R2** |
-| Withdraw the selected stack | **Square** at the bank |
-| Tidy the active bank | **R3** at the bank |
-| Activate the visible Trade button | **Square** in a player trade |
-| Rotate both characters | Move the **right stick** left or right |
-| Try on highlighted gear | **Triangle**. Press again on the same item to reset |
+| Cycle through supported menus outside interactions | **L2** or **R2** |
+| Withdraw the selected stack | **Square** with the bank panel focused |
+| Tidy the active bank | **R3** with the bank panel focused |
+| Activate the visible Trade button | **Square** with the trade panel focused |
+| Rotate both characters | Move the **camera stick** left or right (normally the right stick) |
+| Try on a wearable quest reward or shop item | **Triangle**. Press again on the same item to reset |
 | Hide or show a quest reward’s tooltip and comparisons | **R3** on the reward |
-| Close the menu and end the interaction | **Circle/Back** or **Escape** on the keyboard |
+| Close the maximized world map | **Circle** |
 
-**L1/R1** keep their usual functions. Bank and trade shortcuts work while the corresponding panel has focus. Switch back from your bags if the prompts disappear.
+During interactions, the game handles view switching. Use the game’s **Back** or **Escape** action to dismiss panels. A secondary panel may close first.
+
+With **Forever Tweaks** installed, focusing your bags changes **Square** to deposit a stack into the open bank and **R3** to tidy bags. Return to the bank panel to withdraw or tidy the bank.
 
 ## Getting started
 
