@@ -49,6 +49,10 @@ During interactions, the game handles view switching. Use the game’s **Back** 
 
 Switch focus between combined bags and the bank to choose which side to tidy or transfer from. Bag and bank shortcuts are available outside combat.
 
+## Recommended companion
+
+Try [Forever Tweaks](https://www.curseforge.com/wow/addons/forever-tweaks) for customizable Quick Wheels, gear favorites, and automatic vendor sales. Both addons work independently.
+
 ## Getting started
 
 Place the `FullscreenMenus` folder in `Interface/AddOns` and enable **Fullscreen Menus** in the AddOns list. Restart the game if the addon is missing.
