@@ -1,39 +1,53 @@
 # Fullscreen Menus
 
-Fullscreen Menus makes World of Warcraft Forever easier to play from the couch. It enlarges and centers menus against a dark backdrop, then restores the surrounding interface when you close them. Use your usual controller, keyboard, or mouse shortcuts.
+Fullscreen Menus makes World of Warcraft Forever easier to read from the couch. It enlarges and centers menus against a dark backdrop, then restores the rest of the interface when you close them.
 
 ## Highlights
 
-- Read menus and see all your bags from across the room.
-- Switch between inventory and a bank, shop, mailbox, or trade without ending the interaction.
-- Try on quest rewards and shop items before you choose or buy them.
+- See all your bags at once.
+- Check inventory without closing a shop, bank, mailbox, or trade.
+- Watch characters react during conversations.
+- Try on gear before buying it or choosing a quest reward.
 
 ## Features
 
-### Menus and inventory
+### Read menus from across the room
 
-- Open Character, Player Spells, the map, or bags with the usual shortcuts. Both separate and combined bags fit the screen.
-- Attached panels open alongside the main menu. Switching tabs keeps the window steady.
-- Edit action bars from the spellbook while keeping your place.
+- Open Character, Player Spells, the map, and bags with your usual shortcuts.
+- Keep related panels side by side without the window shifting as you switch tabs.
+- Edit action bars from the spellbook without losing your place.
+
+### Manage bags and trades
+
+- Fit separate bags or one combined bag on screen. Use `/fullscreenmenus` to toggle bags or `/fullscreenmenus native` to open inventory directly.
+- Switch between your bags and the bank, shop, or mailbox without ending the interaction.
+- Check your bags during a trade without clearing your offer.
 - Read letters and items, split stacks, and confirm transactions in the game’s own dialogs.
 
-### Controller shortcuts
+### Follow conversations and preview gear
 
-- Use **L2/R2** to switch between supported views. **L1/R1** keep their usual functions.
-- At the bank, press **Square** to withdraw the selected stack or **R3** to tidy the active bank.
-- In a player trade, **Square** presses the visible Trade button. Switching views preserves your offer.
-- Press **Circle/Back** or **Escape** to close the menu and end the interaction.
+- See your character and the NPC while questing, training, or shopping. Characters gesture as the dialogue changes.
+- Keep quest pages in the same position throughout a conversation.
+- Preview wearable rewards and shop items on your character. Hide the reward tooltip and equipment comparisons together for a clearer view.
 
-### Conversations and equipment previews
+## Controller controls
 
-- See your character and the NPC during conversations, quests, training, and shopping. Characters gesture as dialogue changes.
-- Move the right stick left or right to rotate both models.
-- Highlight wearable gear and press **Triangle** to preview it. Press it again on the same item to reset the preview.
-- Press **R3** on a quest reward to hide or show its tooltip and equipment comparisons together.
+| Action | Controls |
+| --- | --- |
+| Switch between supported views | **L2** or **R2** |
+| Withdraw the selected stack | **Square** at the bank |
+| Tidy the active bank | **R3** at the bank |
+| Activate the visible Trade button | **Square** in a player trade |
+| Rotate both characters | Move the **right stick** left or right |
+| Try on highlighted gear | **Triangle**. Press again on the same item to reset |
+| Hide or show a quest reward’s tooltip and comparisons | **R3** on the reward |
+| Close the menu and end the interaction | **Circle/Back** or **Escape** on the keyboard |
+
+**L1/R1** keep their usual functions. Bank and trade shortcuts work while the corresponding panel has focus. Switch back from your bags if the prompts disappear.
 
 ## Getting started
 
-Place the `FullscreenMenus` folder in `Interface/AddOns` and enable **Fullscreen Menus** in the AddOns list. Restart the game if the addon is missing. Use `/fullscreenmenus` to toggle your bags.
+Place the `FullscreenMenus` folder in `Interface/AddOns` and enable **Fullscreen Menus** in the AddOns list. Restart the game if the addon is missing.
 
 **EnhanceQoL users** — Fullscreen Menus disables the EnhanceQoL Bags module. Reload the UI if prompted. To switch back, disable Fullscreen Menus and re-enable EnhanceQoL Bags.
 
