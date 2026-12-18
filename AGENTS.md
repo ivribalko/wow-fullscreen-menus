@@ -35,6 +35,8 @@ Fullscreen Menus makes World of Warcraft Forever easier to read from the couch. 
 | Action | Controls |
 | --- | --- |
 | Cycle through supported menus outside interactions | **L2** or **R2** |
+| Tidy bags | **R3** with combined bags focused |
+| Deposit the selected stack | **Square** with combined bags focused and the bank open |
 | Withdraw the selected stack | **Square** with the bank panel focused |
 | Tidy the active bank | **R3** with the bank panel focused |
 | Activate the visible Trade button | **Square** with the trade panel focused |
@@ -45,7 +47,7 @@ Fullscreen Menus makes World of Warcraft Forever easier to read from the couch. 
 
 During interactions, the game handles view switching. Use the game’s **Back** or **Escape** action to dismiss panels. A secondary panel may close first.
 
-With **Forever Tweaks** installed, focusing your bags changes **Square** to deposit a stack into the open bank and **R3** to tidy bags. Return to the bank panel to withdraw or tidy the bank.
+Switch focus between combined bags and the bank to choose which side to tidy or transfer from. Bag and bank shortcuts are available outside combat.
 
 ## Getting started
 
@@ -57,7 +59,7 @@ See the [reference](Reference.md) for controller tips and layout limitations.
 
 ## Architecture
 
-- [FullscreenMenus.toc](FullscreenMenus.toc) sets the load order. [Bindings.xml](Bindings.xml) declares the inventory shortcut. [Controller modules](src/controller/) handle bank and trade actions.
+- [FullscreenMenus.toc](FullscreenMenus.toc) sets the load order. [Bindings.xml](Bindings.xml) declares the inventory shortcut. [Controller modules](src/controller/) handle bag, bank, and trade actions.
 - [Integration.lua](src/core/Integration.lua) handles input and events. [Menus.lua](src/menus/Menus.lua) discovers native menus.
 - [UI.lua](src/menus/UI.lua) fits menus, [NativeBags.lua](src/menus/NativeBags.lua) arranges bags, and [ConversationModels.lua](src/conversation/ConversationModels.lua) displays characters.
 

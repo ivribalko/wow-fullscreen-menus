@@ -18,5 +18,6 @@ src/conversation/ConversationActor.xml
 src/conversation/ConversationModels.lua
 src/conversation/QuestRewardPreview.lua
 src/controller/GamepadHint.lua
+src/controller/GamepadBagCleanup.lua
 src/controller/GamepadBankWithdraw.lua
 src/controller/GamepadTrade.lua
