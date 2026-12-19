@@ -76,4 +76,3 @@ The project is licensed under the [MIT License](LICENSE). World of Warcraft and 
 ## Repository Rules
 
 - Keep [diagnostics](Reference.md#diagnostics) limited to source and alpha builds.
-- Before creating or pushing a release tag, fetch the current branch’s upstream and verify its tip matches local `HEAD` and the intended release commit. Stop if the upstream is missing, the fetch fails, or the commits differ.
