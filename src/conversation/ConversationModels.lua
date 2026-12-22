@@ -5,9 +5,9 @@ local Layout = NS.Layout
 local Models = { generation = 0 }
 NS.ConversationModels = Models
 local driver = CreateFrame("Frame")
-local panels = { "TradeFrame", "GossipFrame", "QuestFrame", "ClassTrainerFrame", "MerchantFrame" }
+local panels = { "TradeFrame", "TaxiFrame", "FlightMapFrame", "GossipFrame", "QuestFrame", "ClassTrainerFrame", "MerchantFrame" }
 local opens = {
-    GOSSIP_SHOW = true, QUEST_GREETING = true, QUEST_DETAIL = true,
+    TAXIMAP_OPENED = true, GOSSIP_SHOW = true, QUEST_GREETING = true, QUEST_DETAIL = true,
     QUEST_PROGRESS = true, QUEST_COMPLETE = true, TRAINER_SHOW = true, MERCHANT_SHOW = true, TRADE_SHOW = true,
 }
 

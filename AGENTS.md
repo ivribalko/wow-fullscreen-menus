@@ -29,6 +29,7 @@ Fullscreen Menus makes World of Warcraft Forever easier to read from the couch. 
 
 - See your character and the NPC while questing or training. Characters gesture as the dialogue changes.
 - Shops use the space beside the merchant window for the NPC and your character’s gear preview. Switch to bags to check inventory.
+- The flight master and your character stay in place behind the flight map.
 - Keep quest pages in the same position throughout a conversation.
 - Preview wearable rewards and shop items on your character. Hide the reward tooltip and equipment comparisons together for a clearer view.
 
