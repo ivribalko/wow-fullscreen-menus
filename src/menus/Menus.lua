@@ -401,7 +401,24 @@ end
 
 -- Forever trigger targets use native bindings, never addon callbacks opening UI.
 function Menus:GetForeverTriggerBinding(direction)
-    if NS.Integration:HasInteraction() then return end
+    if NS.Integration:HasInteraction() then
+        -- Native triggers page by frame order. Swap only a reversed pair,
+        -- leaving popups and other focused windows to the game.
+        local panel = NS.Integration:GetInteractionPanel()
+        local bags = ContainerFrameCombinedBags
+        local manager = GamepadMode and GamepadMode.FrameControlsManager
+        if not panel or not bags or not manager or NS.UI.nativeChromeMode ~= "inventory" then return end
+        local active = manager:GetActiveFrame()
+        if active ~= panel and active ~= bags then return end
+        local frames = manager.shownFrames or {}
+        for index, frame in ipairs(frames) do
+            if frame == bags and frames[index + 1] == panel then
+                local key = direction < 0 and "PADRTRIGGER" or "PADLTRIGGER"
+                return "CLICK InputFunctionBindingButton_" .. key .. ":LeftButton"
+            end
+        end
+        return
+    end
     local bindings = {
         inventory = { "OPENALLBAGS", "ContainerFrameCombinedBags" },
         character = { "TOGGLECHARACTER0", "CharacterFrame" },

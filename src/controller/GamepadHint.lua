@@ -116,15 +116,6 @@ function addon.UpdatePaneHints(panel, inventorySelected)
     end
     local label = panel == MerchantFrame and "Merchant" or panel == TradeFrame and "Trade"
         or panel == BankFrame and "Bank" or "Mail"
-    -- Native paging follows registration order, which can vary by interaction.
-    local manager = GamepadMode and GamepadMode.FrameControlsManager
-    local bagIndex, panelIndex
-    for index, frame in ipairs(manager and manager.shownFrames or {}) do
-        if frame == panel then panelIndex = index end
-        if frame == bags then bagIndex = index end
-    end
-    local bagsFirst = bagIndex and panelIndex and bagIndex < panelIndex or false
-    local leftActive = bagsFirst == inventorySelected
-    ui.leftPaneHint:Refresh(bagsFirst and "Bags" or label, leftActive, "BOTTOMLEFT")
-    ui.rightPaneHint:Refresh(bagsFirst and label or "Bags", not leftActive, "BOTTOMRIGHT")
+    ui.leftPaneHint:Refresh(label, not inventorySelected, "BOTTOMLEFT")
+    ui.rightPaneHint:Refresh("Bags", inventorySelected, "BOTTOMRIGHT")
 end

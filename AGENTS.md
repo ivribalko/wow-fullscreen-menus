@@ -22,7 +22,7 @@ Fullscreen Menus makes World of Warcraft Forever easier to read from the couch. 
 
 - Fit separate bags or one combined bag on screen. Use `/fullscreenmenus` to toggle bags or `/fullscreenmenus native` to open inventory directly.
 - Switch between your bags and the bank, shop, or mailbox without ending the interaction.
-- See your character on the left and your trading partner on the right. Check bags without clearing your offer.
+- See your trading partner on the left and your character on the right. Check bags without clearing your offer.
 - Read letters and items, split stacks, and confirm transactions in the game’s own dialogs.
 
 ### Follow conversations and preview gear
@@ -37,7 +37,8 @@ Fullscreen Menus makes World of Warcraft Forever easier to read from the couch. 
 | Action | Controls |
 | --- | --- |
 | Cycle through supported menus outside interactions | **L2** or **R2** |
-| Switch between combined bags and a shop, trade, bank, or mailbox | **L2** or **R2** |
+| Focus the shop, trade, bank, or mailbox | **L2** |
+| Focus combined bags during an interaction | **R2** |
 | Tidy bags | **R3** with combined bags focused |
 | Deposit the selected stack | **Square** with combined bags focused and the bank open |
 | Withdraw the selected stack | **Square** with the bank panel focused |
@@ -48,7 +49,7 @@ Fullscreen Menus makes World of Warcraft Forever easier to read from the couch. 
 | Hide or show a quest reward’s tooltip and comparisons | **R3** on the reward |
 | Close the maximized world map | **Circle** |
 
-During interactions, the game handles view switching. The highlighted trigger prompt shows the active panel. Use the game’s **Back** or **Escape** action to dismiss panels. A secondary panel may close first.
+During interactions, the highlighted trigger prompt shows the active panel. Use the game’s **Back** or **Escape** action to dismiss panels. A secondary panel may close first.
 
 Switch focus between combined bags and the bank to choose which side to tidy or transfer from. Bag and bank shortcuts are available outside combat.
 
@@ -78,4 +79,6 @@ The project is licensed under the [MIT License](LICENSE). World of Warcraft and 
 
 ## Repository Rules
 
+- Always place the player model on the right.
+- In paired views, assign player menus such as inventory to **R2** and the interaction to **L2**.
 - Keep [diagnostics](Reference.md#diagnostics) limited to source and alpha builds.

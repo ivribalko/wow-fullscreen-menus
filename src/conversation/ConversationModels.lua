@@ -539,14 +539,6 @@ function Models:Update()
     elseif self.root:GetParent() ~= parent then
         self.root:SetParent(parent)
     end
-    -- Match the native trade columns. Conversations put the player on the right.
-    local side = trading and -1 or 1
-    if self.player.side ~= side then
-        self.player.side, self.npc.side = side, -side
-        self.player.defaultFacing, self.npc.defaultFacing = -0.35 * side, 0.35 * side
-        self.player.facing, self.npc.facing = self.player.defaultFacing, self.npc.defaultFacing
-        self.fittedPlayer = nil
-    end
     self.root:SetAllPoints(UIParent)
     local strata = background:GetFrameStrata()
     local level = background:GetFrameLevel()
