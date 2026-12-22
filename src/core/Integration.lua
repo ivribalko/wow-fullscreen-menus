@@ -476,7 +476,7 @@ function Integration:BeginUIIsolation(...)
     if interactionPanel then preserved[interactionPanel] = true end
     if OpenMailFrame then preserved[OpenMailFrame] = true end
     -- Item menus, split dialogs, and native confirmations must remain actionable.
-    for _, name in ipairs({ "GameTooltip", "StackSplitFrame",
+    for _, name in ipairs({ "StackSplitFrame",
         "StaticPopup1", "StaticPopup2", "StaticPopup3", "StaticPopup4", "UIErrorsFrame",
         "GamepadActionBarEditFrame" }) do
         if _G[name] then preserved[_G[name]] = true end
@@ -500,7 +500,7 @@ function Integration:BeginUIIsolation(...)
     for _, candidate in ipairs(candidates) do
         local inspected, visible, combatProtected = pcall(function()
             if candidate:IsForbidden() or not candidate:IsVisible() or isNativeGamepadFrame(candidate)
-                or NS.Menus:IsCompactDialog(candidate) then
+                or NS.Menus:IsTooltip(candidate) or NS.Menus:IsCompactDialog(candidate) then
                 return false, false
             end
             if InCombatLockdown() and candidate:IsProtected() then return true, true end

@@ -18,6 +18,11 @@ function Menus:IsCompactDialog(panel)
     return height > 0 and height <= 200 and panel:GetWidth() <= 600
 end
 
+-- Chat links can register for Escape dismissal just like full menus.
+function Menus:IsTooltip(panel)
+    return panel:GetObjectType() == "GameTooltip" or panel:GetFrameStrata() == "TOOLTIP"
+end
+
 -- Popups and their children retain their native presentation.
 function Menus:IsExcluded(panel)
     while self:IsAccessible(panel) do
@@ -25,7 +30,7 @@ function Menus:IsExcluded(panel)
             or panel == BarberShopFrame or panel == CharCustomizeFrame
             or panel == StackSplitFrame or panel == StaticPopup1 or panel == StaticPopup2
             or panel == StaticPopup3 or panel == StaticPopup4
-            or self:IsCompactDialog(panel) then return true end
+            or self:IsTooltip(panel) or self:IsCompactDialog(panel) then return true end
         panel = panel:GetParent()
     end
     return false

@@ -15,6 +15,7 @@ Fullscreen Menus makes World of Warcraft Forever easier to read from the couch. 
 
 - Open Character, Player Spells, the map, and bags with your usual shortcuts.
 - Keep related panels side by side without the window shifting as you switch tabs.
+- Open chat links and compare items without turning tooltips into fullscreen menus.
 - Edit action bars from the spellbook without losing your place.
 
 ### Manage bags and trades
