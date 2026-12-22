@@ -220,15 +220,37 @@ function Menus:QueueOpen(panel)
         self:Open(panel)
         return
     end
+    local opening = self:ConcealOpening(panel)
+    if not opening then return end
+    C_Timer.After(0, function()
+        if self.opening[panel] ~= opening then return end
+        self:Open(panel)
+        self:RevealOpening(panel)
+    end)
+end
+
+function Menus:ConcealOpening(panel)
     self.opening = self.opening or setmetatable({}, { __mode = "k" })
     if self.opening[panel] then return end
     local opening = { alpha = panel:GetAlpha() }
     self.opening[panel] = opening
     panel:SetAlpha(0)
+    return opening
+end
+
+-- Native handlers queue their own layout. Release skipped or cancelled opens
+-- after that callback, leaving any active fade in control of opacity.
+function Menus:WaitForNativeLayout(panel)
+    local integration, ui = NS.Integration, NS.UI
+    if not panel or not integration.ready or integration.suppress or integration.restoringUI
+        or InCombatLockdown() or integration:IsPresentationSuspended()
+        or panel:IsForbidden() or not panel:IsVisible() or panel:GetAlpha() == 0
+        or ui.menuFadeAlphas and ui.menuFadeAlphas[panel]
+        or integration.hiddenUIFrameSet and integration.hiddenUIFrameSet[panel] then return end
+    local opening = self:ConcealOpening(panel)
+    if not opening then return end
     C_Timer.After(0, function()
-        if self.opening[panel] ~= opening then return end
-        self:Open(panel)
-        self:RevealOpening(panel)
+        if self.opening[panel] == opening then self:RevealOpening(panel) end
     end)
 end
 

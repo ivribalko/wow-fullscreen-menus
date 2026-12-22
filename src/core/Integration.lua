@@ -361,6 +361,7 @@ function Integration:QueueBankOpen()
         self:ReleaseUIIsolationFrame(BankFrame)
         self:PresentNativeInventory()
     end)
+    NS.Menus:WaitForNativeLayout(self:GetInteractionPanel())
 end
 
 -- Services retain their native panels beside native bags.
@@ -385,6 +386,7 @@ function Integration:QueueInteractionOpen()
         self:ReleaseUIIsolationFrame(panel)
         self:PresentNativeInventory()
     end)
+    NS.Menus:WaitForNativeLayout(self:GetInteractionPanel())
 end
 
 -- Frames visible at isolation start may be shown again by their owning addon.
@@ -1083,12 +1085,23 @@ function Integration:InstallHooks()
     self:InstallCharacterFrameHooks()
     self:InstallPlayerSpellsHooks()
     self:InstallMapHooks()
+    -- The interaction event can arrive before Blizzard shows its panel.
+    for _, service in pairs({ BankFrame, MerchantFrame, MailFrame, TradeFrame }) do
+        service:HookScript("OnShow", function(panel)
+            if (self.bankOpenPending or self.interactionOpenPending) and panel == self:GetInteractionPanel() then
+                NS.Menus:WaitForNativeLayout(panel)
+            end
+        end)
+    end
     for _, frame in ipairs(self:GetNativeBagFrames()) do
         self:InstallNativePanelHooks(frame, function(panel)
             if self.native then self:ReleaseUIIsolationFrame(panel) end
             self:QueueNativeInventory()
-        end,
-            function() self:QueueNativeInventory(true) end)
+            if panel ~= ContainerFrameContainer then NS.Menus:WaitForNativeLayout(panel) end
+        end, function(panel)
+            NS.Menus:RevealOpening(panel)
+            self:QueueNativeInventory(true)
+        end)
     end
 end
 

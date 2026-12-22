@@ -40,6 +40,8 @@ end
 
 function Bags:Conceal(frame)
     if not self:CanChangeVisibility(frame) then return end
+    -- Capture the original opacity when an opening panel becomes the inactive pane.
+    NS.Menus:RevealOpening(frame)
     local saved = self.concealed[frame]
     if not saved then
         saved = { alpha = frame:GetAlpha(), mouse = {} }
