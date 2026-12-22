@@ -73,7 +73,17 @@ end
 
 -- Center each trigger under the corresponding model's projection area.
 local function createPanePrompt(key, button)
-    local frame, prompt = createLegend(key, button)
+    local frame, prompt, container = createLegend(key, button)
+    -- The native window offsets include thick metal trim absent from footer prompts.
+    local glowPadding = 5
+    frame.layoutType = "ButtonFrameTemplateNoPortrait"
+    local glow = CreateFrame("Frame", nil, frame, "FrameGlowTemplate")
+    glow:ClearAllPoints()
+    glow:SetPoint("TOPLEFT", container, "TOPLEFT", -glowPadding, glowPadding)
+    glow:SetPoint("BOTTOMRIGHT", container, "BOTTOMRIGHT", glowPadding, -glowPadding)
+    glow:SetFrameLevel(container:GetFrameLevel() - 1)
+    glow:Hide()
+
     function frame:Refresh(label, active, side)
         local layout = addon.Layout
         local width, height = UIParent:GetSize()
@@ -84,6 +94,7 @@ local function createPanePrompt(key, button)
         end
         if self.active ~= active then
             self.active = active
+            glow:SetShown(active)
             if active then prompt:EnablePrompt() else prompt:DisablePrompt() end
             local color = active and NORMAL_FONT_COLOR or HIGHLIGHT_FONT_COLOR
             prompt.ControlDescText.FontString:SetTextColor(color:GetRGB())
@@ -92,8 +103,8 @@ local function createPanePrompt(key, button)
             self.screenWidth, self.screenHeight = width, height
             local x = width * (layout.modelSideInset + layout.modelWidth / 2)
             local band = height * layout.modelBottomInset + layout.edgeMargin
-            local scale = math.min(layout.maxScale, (band - 6) / self:GetHeight(),
-                width * layout.modelWidth / self:GetWidth())
+            local scale = math.min(layout.maxScale, (band - 6) / (self:GetHeight() + 2 * glowPadding),
+                width * layout.modelWidth / (self:GetWidth() + 2 * glowPadding))
             self:SetScale(scale)
             self:ClearAllPoints()
             self:SetPoint("CENTER", UIParent, side, (side == "BOTTOMLEFT" and x or -x) / scale, band / (2 * scale))

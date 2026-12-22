@@ -49,7 +49,7 @@ Fullscreen Menus makes World of Warcraft Forever easier to read from the couch. 
 | Hide or show a quest reward’s tooltip and comparisons | **R3** on the reward |
 | Close the maximized world map | **Circle** |
 
-During interactions, the highlighted trigger prompt shows the active panel. Use the game’s **Back** or **Escape** action to dismiss panels. A secondary panel may close first.
+During interactions, a glow around the L2 or R2 prompt marks the active panel. Use the game’s **Back** or **Escape** action to dismiss panels. A secondary panel may close first.
 
 Switch focus between combined bags and the bank to choose which side to tidy or transfer from. Bag and bank shortcuts are available outside combat.
 
