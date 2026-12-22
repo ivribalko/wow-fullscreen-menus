@@ -1,4 +1,4 @@
--- Shared Square prompt below the active controller panel.
+-- Controller prompts for interactions and actions on the focused panel.
 local _, addon = ...
 
 function addon.HasSquareHint(panel)
@@ -9,19 +9,28 @@ function addon.HasSquareHint(panel)
         and not addon.Integration:IsPresentationSuspended()
 end
 
-function addon.CreateSquareHint(panel, text)
-    local key = panel == BankFrame and "bankSquareHint" or "tradeSquareHint"
+-- Keep interaction hints and action shortcuts on the same native footer template.
+local function createLegend(key, button)
     local hint = InputPromptLegends.CreateInputLegend(addon.UI.nativeChrome, key)
-    -- Forever exposes the legend and prompt template without CreateFrameAction.
     local container = hint.promptContainerFrame
     local prompt = CreateFrame("Frame", nil, container, "InputPromptOneIconWithTextTemplate")
-    prompt:SetPromptInputIconKey(1, GAMEPAD_FACE_LEFT)
-    prompt:SetPromptText(text)
+    prompt:SetPromptInputIconKey(1, button)
     local padding = addon.Layout.promptPadding
     prompt:SetPoint("TOPLEFT", container, "TOPLEFT", padding, -padding)
-    hint:SetSize(prompt:GetWidth() + 2 * padding, addon.Layout.promptIconSize + 2 * padding)
-    container:SetSize(hint:GetSize())
 
+    function hint:SetLabel(text)
+        prompt:SetPromptText(text)
+        self:SetSize(prompt:GetWidth() + 2 * padding, addon.Layout.promptIconSize + 2 * padding)
+        container:SetSize(self:GetSize())
+    end
+    return hint, prompt, container
+end
+
+function addon.CreateSquareHint(panel, text)
+    local key = panel == BankFrame and "bankSquareHint" or "tradeSquareHint"
+    local hint, prompt, container = createLegend(key, GAMEPAD_FACE_LEFT)
+    hint:SetLabel(text)
+    local padding = addon.Layout.promptPadding
     local cleanup
     if panel == BankFrame then
         cleanup = CreateFrame("Frame", nil, container, "InputPromptOneIconWithTextTemplate")
@@ -60,4 +69,62 @@ function addon.CreateSquareHint(panel, text)
         self:Show()
     end
     return hint
+end
+
+-- Center each trigger under the corresponding model's projection area.
+local function createPanePrompt(key, button)
+    local frame, prompt = createLegend(key, button)
+    function frame:Refresh(label, active, side)
+        local layout = addon.Layout
+        local width, height = UIParent:GetSize()
+        if self.label ~= label then
+            self.label = label
+            self.screenWidth = nil
+            self:SetLabel(label)
+        end
+        if self.active ~= active then
+            self.active = active
+            if active then prompt:EnablePrompt() else prompt:DisablePrompt() end
+            local color = active and NORMAL_FONT_COLOR or HIGHLIGHT_FONT_COLOR
+            prompt.ControlDescText.FontString:SetTextColor(color:GetRGB())
+        end
+        if self.screenWidth ~= width or self.screenHeight ~= height then
+            self.screenWidth, self.screenHeight = width, height
+            local x = width * (layout.modelSideInset + layout.modelWidth / 2)
+            local band = height * layout.modelBottomInset + layout.edgeMargin
+            local scale = math.min(layout.maxScale, (band - 6) / self:GetHeight(),
+                width * layout.modelWidth / self:GetWidth())
+            self:SetScale(scale)
+            self:ClearAllPoints()
+            self:SetPoint("CENTER", UIParent, side, (side == "BOTTOMLEFT" and x or -x) / scale, band / (2 * scale))
+        end
+        self:Show()
+    end
+    return frame
+end
+
+function addon.UpdatePaneHints(panel, inventorySelected)
+    local ui = addon.UI
+    local bags = ContainerFrameCombinedBags
+    if not panel or not bags or not bags:IsShown() or not InputUtil or not InputUtil.IsGamepadUIEnabled() then
+        if ui.leftPaneHint then ui.leftPaneHint:Hide(); ui.rightPaneHint:Hide() end
+        return
+    end
+    if not ui.leftPaneHint then
+        ui.leftPaneHint = createPanePrompt("leftPaneHint", GAMEPAD_TRIGGER_LEFT)
+        ui.rightPaneHint = createPanePrompt("rightPaneHint", GAMEPAD_TRIGGER_RIGHT)
+    end
+    local label = panel == MerchantFrame and "Merchant" or panel == TradeFrame and "Trade"
+        or panel == BankFrame and "Bank" or "Mail"
+    -- Native paging follows registration order, which can vary by interaction.
+    local manager = GamepadMode and GamepadMode.FrameControlsManager
+    local bagIndex, panelIndex
+    for index, frame in ipairs(manager and manager.shownFrames or {}) do
+        if frame == panel then panelIndex = index end
+        if frame == bags then bagIndex = index end
+    end
+    local bagsFirst = bagIndex and panelIndex and bagIndex < panelIndex or false
+    local leftActive = bagsFirst == inventorySelected
+    ui.leftPaneHint:Refresh(bagsFirst and "Bags" or label, leftActive, "BOTTOMLEFT")
+    ui.rightPaneHint:Refresh(bagsFirst and label or "Bags", not leftActive, "BOTTOMRIGHT")
 end

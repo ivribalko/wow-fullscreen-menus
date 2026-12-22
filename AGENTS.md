@@ -22,12 +22,13 @@ Fullscreen Menus makes World of Warcraft Forever easier to read from the couch. 
 
 - Fit separate bags or one combined bag on screen. Use `/fullscreenmenus` to toggle bags or `/fullscreenmenus native` to open inventory directly.
 - Switch between your bags and the bank, shop, or mailbox without ending the interaction.
-- Check your bags during a trade without clearing your offer.
+- See your character on the left and your trading partner on the right. Check bags without clearing your offer.
 - Read letters and items, split stacks, and confirm transactions in the game’s own dialogs.
 
 ### Follow conversations and preview gear
 
-- See your character and the NPC while questing, training, or shopping. Characters gesture as the dialogue changes.
+- See your character and the NPC while questing or training. Characters gesture as the dialogue changes.
+- Shops use the space beside the merchant window for the NPC and your character’s gear preview. Switch to bags to check inventory.
 - Keep quest pages in the same position throughout a conversation.
 - Preview wearable rewards and shop items on your character. Hide the reward tooltip and equipment comparisons together for a clearer view.
 
@@ -36,6 +37,7 @@ Fullscreen Menus makes World of Warcraft Forever easier to read from the couch. 
 | Action | Controls |
 | --- | --- |
 | Cycle through supported menus outside interactions | **L2** or **R2** |
+| Switch between combined bags and a shop, trade, bank, or mailbox | **L2** or **R2** |
 | Tidy bags | **R3** with combined bags focused |
 | Deposit the selected stack | **Square** with combined bags focused and the bank open |
 | Withdraw the selected stack | **Square** with the bank panel focused |
@@ -46,7 +48,7 @@ Fullscreen Menus makes World of Warcraft Forever easier to read from the couch. 
 | Hide or show a quest reward’s tooltip and comparisons | **R3** on the reward |
 | Close the maximized world map | **Circle** |
 
-During interactions, the game handles view switching. Use the game’s **Back** or **Escape** action to dismiss panels. A secondary panel may close first.
+During interactions, the game handles view switching. The highlighted trigger prompt shows the active panel. Use the game’s **Back** or **Escape** action to dismiss panels. A secondary panel may close first.
 
 Switch focus between combined bags and the bank to choose which side to tidy or transfer from. Bag and bank shortcuts are available outside combat.
 

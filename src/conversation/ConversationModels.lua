@@ -5,10 +5,10 @@ local Layout = NS.Layout
 local Models = { generation = 0 }
 NS.ConversationModels = Models
 local driver = CreateFrame("Frame")
-local panels = { "GossipFrame", "QuestFrame", "ClassTrainerFrame", "MerchantFrame" }
+local panels = { "TradeFrame", "GossipFrame", "QuestFrame", "ClassTrainerFrame", "MerchantFrame" }
 local opens = {
     GOSSIP_SHOW = true, QUEST_GREETING = true, QUEST_DETAIL = true,
-    QUEST_PROGRESS = true, QUEST_COMPLETE = true, TRAINER_SHOW = true, MERCHANT_SHOW = true,
+    QUEST_PROGRESS = true, QUEST_COMPLETE = true, TRAINER_SHOW = true, MERCHANT_SHOW = true, TRADE_SHOW = true,
 }
 
 -- Native model animation IDs, not chat emotes; only the displayed copies act.
@@ -191,7 +191,7 @@ local function measure(actor)
     if actor.bounds or not actor:IsLoaded() then return end
     -- Creature-display actors can stay non-geo-ready after loading. Their
     -- validated bounds are sufficient; dressed players still wait for equipment.
-    if actor.unit == "player" and actor.IsGeoReady and not actor:IsGeoReady() then return end
+    if actor.dressed and actor.IsGeoReady and not actor:IsGeoReady() then return end
     actor:SetUseCenterForOrigin(false, false, false)
     actor:SetScale(Layout.modelScale)
     actor:SetPitch(0)
@@ -469,8 +469,9 @@ local function bind(model, unit, guid)
     model:Hide()
     model:ClearModel()
     local ok, success
-    -- A shared quest can expose the sharing player through the "npc" token.
-    if unit == "player" or guid:match("^Player%-") then
+    -- Trade recipients and quest sharers use the same unit token as NPCs.
+    model.dressed = unit == "player" or guid:match("^Player%-") ~= nil
+    if model.dressed then
         ok, success = pcall(model.SetModelByUnit, model, unit, false, true, false, false)
     else
         ok, success = pcall(model.SetModelByUnitCreatureDisplayID, model, unit)
@@ -514,7 +515,8 @@ function Models:Update()
     end
     local playerGUID, playerRestricted = readableGUID("player")
     local guid, npcRestricted = readableGUID("npc")
-    if playerRestricted or npcRestricted then
+    local trading = panel == TradeFrame
+    if playerRestricted or npcRestricted or (trading and (not guid or not guid:match("^Player%-"))) then
         if self.root then self.root:Hide() end
         return
     end
@@ -536,6 +538,14 @@ function Models:Update()
         self.npc = createModel(self.root, 0.35, -1)
     elseif self.root:GetParent() ~= parent then
         self.root:SetParent(parent)
+    end
+    -- Match the native trade columns. Conversations put the player on the right.
+    local side = trading and -1 or 1
+    if self.player.side ~= side then
+        self.player.side, self.npc.side = side, -side
+        self.player.defaultFacing, self.npc.defaultFacing = -0.35 * side, 0.35 * side
+        self.player.facing, self.npc.facing = self.player.defaultFacing, self.npc.defaultFacing
+        self.fittedPlayer = nil
     end
     self.root:SetAllPoints(UIParent)
     local strata = background:GetFrameStrata()
@@ -583,6 +593,7 @@ function Models:Update()
 end
 
 function Models:Open(event)
+    if event == "TRADE_SHOW" then self:Hide() end
     self.active = true
     self.pendingEmote, self.emoteEvent = true, event
     self.generation = self.generation + 1

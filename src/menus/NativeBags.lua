@@ -74,6 +74,7 @@ function Bags:UpdatePane()
         end
         ui:LayoutModeTabs()
     end
+    NS.UpdatePaneHints(panel, self.inventorySelected)
     if not panel then return end
     if self.inventorySelected then self:Conceal(panel) else self:Reveal(panel) end
     -- The native letter can be a separate window alongside the inbox.
@@ -106,6 +107,7 @@ function Bags:SelectPane(inventory, fromNativeFocus)
 end
 
 function Bags:Close()
+    NS.UpdatePaneHints(nil)
     if InCombatLockdown() and (not self:CanLayoutInCombat() or not self:CanSwitchPanesInCombat()) then
         self.closePending = true
         return
