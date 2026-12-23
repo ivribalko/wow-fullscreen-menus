@@ -5,9 +5,9 @@ local Layout = NS.Layout
 local Models = { generation = 0 }
 NS.ConversationModels = Models
 local driver = CreateFrame("Frame")
-local panels = { "TradeFrame", "TaxiFrame", "FlightMapFrame", "GossipFrame", "QuestFrame", "ClassTrainerFrame", "MerchantFrame" }
+local panels = { "TradeFrame", "MailFrame", "TaxiFrame", "FlightMapFrame", "GossipFrame", "QuestFrame", "ClassTrainerFrame", "MerchantFrame" }
 local opens = {
-    TAXIMAP_OPENED = true, GOSSIP_SHOW = true, QUEST_GREETING = true, QUEST_DETAIL = true,
+    MAIL_SHOW = true, TAXIMAP_OPENED = true, GOSSIP_SHOW = true, QUEST_GREETING = true, QUEST_DETAIL = true,
     QUEST_PROGRESS = true, QUEST_COMPLETE = true, TRAINER_SHOW = true, MERCHANT_SHOW = true, TRADE_SHOW = true,
 }
 
@@ -41,7 +41,7 @@ function Models:RotateModels(delta)
             local rotation = direction * (amount - rotationDeadzone)
                 / (1 - rotationDeadzone) * rotationSpeed * math.min(delta, 0.1)
             for _, model in ipairs({ self.npc, self.player }) do
-                if model.guid and model:IsVisible() then
+                if (model.guid or model.mailbox) and model:IsVisible() then
                     model.facing = (model.facing + rotation) % (2 * math.pi)
                 end
             end
@@ -196,7 +196,7 @@ local function measure(actor)
     actor:SetScale(Layout.modelScale)
     actor:SetPitch(0)
     actor:SetRoll(0)
-    stand(actor)
+    if not actor.mailbox then stand(actor) end
     actor:SetPreferModelCollisionBounds(false)
     local bounds = readBounds(actor)
     if not bounds then return end
@@ -284,18 +284,21 @@ end
 
 -- Fit against the client's projection, whose magnification and axis signs
 -- differ from a textbook camera on this client. Never infer them from FOV.
-function Models:FitPair()
+function Models:FitActors(mail)
     local player, npc = self.player, self.npc
     measure(player)
-    measure(npc)
-    if not player.bounds or not npc.bounds then return end
+    if not mail or npc.mailbox then measure(npc) end
+    if not player.bounds or (not mail and not npc.bounds) then return end
+    -- Keep the player visible while the mailbox asset loads.
+    local actors = { player }
+    if npc.bounds then actors[2] = npc end
     local width, height = self.root:GetWidth(), self.root:GetHeight()
     if width * Layout.modelWidth <= 2 * Layout.edgeMargin
         or height * Layout.modelHeight <= 2 * Layout.edgeMargin then return end
     if self.fittedPlayer ~= player.bounds or self.fittedNPC ~= npc.bounds
         or self.fittedWidth ~= width or self.fittedHeight ~= height then
         local corners, maximumDepth, maximumHeight = {}, 0, 0
-        for _, model in ipairs({ npc, player }) do
+        for _, model in ipairs(actors) do
             local bounds = model.bounds
             local cosine, sine = math.cos(model.defaultFacing), math.sin(model.defaultFacing)
             local left = model.side < 0 and width * Layout.modelSideInset
@@ -321,7 +324,7 @@ function Models:FitPair()
             local unitX = self.root:Project3DPointTo2D(0, 1, 0)
             if not finite(originX) or not finite(unitX) or math.abs(unitX - originX) < 0.000001 then return end
             local offsets = {}
-            for _, model in ipairs({ npc, player }) do
+            for _, model in ipairs(actors) do
                 local center = width * (Layout.modelSideInset + Layout.modelWidth / 2)
                 if model.side > 0 then center = width - center end
                 offsets[model] = (center - originX) / (unitX - originX)
@@ -365,15 +368,15 @@ function Models:FitPair()
         end
         self.cameraDistance = far
         self.root:SetCameraPosition(far, 0, cameraHeight)
-        for _, model in ipairs({ npc, player }) do model.sideOffset = offsets[model] end
+        for _, model in ipairs(actors) do model.sideOffset = offsets[model] end
         self.fittedPlayer, self.fittedNPC = player.bounds, npc.bounds
         self.fittedWidth, self.fittedHeight = width, height
     end
     self:PositionModels()
     player:Show()
-    npc:Show()
+    if npc.bounds then npc:Show() else npc:Hide() end
     --@alpha@
-    self:TraceProjection()
+    if npc.bounds then self:TraceProjection() end
     --@end-alpha@
 end
 
@@ -433,7 +436,7 @@ function Models:Hide()
     previewsToRestore = nil
     wipe(previewLinks)
     self.generation = self.generation + 1
-    self.active, self.npcGUID, self.missingSince = nil, nil, nil
+    self.active, self.npcGUID, self.missingSince, self.mailSession = nil, nil, nil, nil
     self.suppressGreeting = nil
     self.textNPC, self.interactionText = nil, nil
     self.pendingEmote, self.emoteContext, self.emoteEvent = nil, nil, nil
@@ -451,6 +454,7 @@ function Models:Hide()
             model.bounds, model.sideOffset = nil, nil
             model.guid = nil
             model.unit = nil
+            model.mailbox = nil
             --@alpha@
             model.loaderState = nil
             --@end-alpha@
@@ -492,6 +496,16 @@ local function bind(model, unit, guid)
     end
 end
 
+-- Mail has no unit token for the clicked object. Choose a postbox by player faction.
+local mailboxFiles = { Alliance = 199999, Horde = 200007 }
+local function bindMailbox(actor)
+    if actor.mailbox ~= nil then return end
+    actor.dressed = false
+    local mailboxFile = mailboxFiles[UnitFactionGroup("player")] or mailboxFiles.Alliance
+    local ok, loaded = pcall(actor.SetModelByFileID, actor, mailboxFile)
+    actor.mailbox = ok and loaded ~= false
+end
+
 function Models:Update()
     if not self.active then return end
     local panel
@@ -514,7 +528,9 @@ function Models:Update()
         return
     end
     local playerGUID, playerRestricted = readableGUID("player")
-    local guid, npcRestricted = readableGUID("npc")
+    local mail = panel == MailFrame
+    local guid, npcRestricted
+    if not mail then guid, npcRestricted = readableGUID("npc") end
     local trading = panel == TradeFrame
     if playerRestricted or npcRestricted or (trading and (not guid or not guid:match("^Player%-"))) then
         if self.root then self.root:Hide() end
@@ -547,6 +563,8 @@ function Models:Update()
     self.root:Show()
     bind(self.player, "player", playerGUID)
     if guid and self.npcGUID and guid ~= self.npcGUID then
+        self.npc:Hide()
+        self.npc.playback:Hide()
         self.npc:ClearModel()
         self.npc.bounds = nil
         self.npc.guid = nil
@@ -554,10 +572,14 @@ function Models:Update()
         self.npc.facing = self.npc.defaultFacing
         self.player.facing = self.player.defaultFacing
     end
-    self.npcGUID = guid or self.npcGUID
-    if guid then bind(self.npc, "npc", guid) end
+    if mail then
+        bindMailbox(self.npc)
+    elseif guid then
+        self.npcGUID = guid
+        bind(self.npc, "npc", guid)
+    end
     local now = GetTime()
-    self:FitPair()
+    self:FitActors(mail)
     if previewsToRestore and self:CanPreviewReward() then
         for slot, link in pairs(previewsToRestore) do
             if self.player:TryOn(link) == Enum.ItemTryOnReason.Success then
@@ -580,12 +602,13 @@ function Models:Update()
         -- Keep the latest player context while its model loads.
         self.player.pendingEmoteChoices = choices
     end
-    self:UpdateNPCText(panel)
+    if not mail then self:UpdateNPCText(panel) end
     self:UpdateEmotes(now)
 end
 
 function Models:Open(event)
-    if event == "TRADE_SHOW" then self:Hide() end
+    if event == "TRADE_SHOW" or event == "MAIL_SHOW" or self.mailSession then self:Hide() end
+    self.mailSession = event == "MAIL_SHOW"
     self.active = true
     self.pendingEmote, self.emoteEvent = true, event
     self.generation = self.generation + 1
@@ -616,7 +639,7 @@ driver:SetScript("OnEvent", function(_, event, unit)
         if event == "PLAYER_EQUIPMENT_CHANGED" or unit == "player" then
             previewsToRestore = nil
             if Models.player then Models.player.guid = nil end
-        elseif unit == "npc" and Models.npc then
+        elseif unit == "npc" and Models.npc and not Models.npc.mailbox then
             Models.npc.guid = nil
         end
     end

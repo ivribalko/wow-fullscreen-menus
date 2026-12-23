@@ -23,6 +23,7 @@ Fullscreen Menus makes World of Warcraft Forever easier to read from the couch. 
 - Fit separate bags or one combined bag on screen. Use `/fullscreenmenus` to toggle bags or `/fullscreenmenus native` to open inventory directly.
 - Switch between your bags and the bank, shop, or mailbox without ending the interaction.
 - See your trading partner on the left and your character on the right. Check bags without clearing your offer.
+- See your faction’s mailbox on the left and your character on the right while reading or sending mail.
 - Read letters and items, split stacks, and confirm transactions in the game’s own dialogs.
 
 ### Follow conversations and preview gear
